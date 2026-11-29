@@ -13,6 +13,7 @@ import { clearCart } from "@/redux/cartSlice";
 import { updateUserCart } from "@/helpers/firebase-helpers";
 import { ensureCheckoutUser } from "@/helpers/checkout-auth";
 import { clearGuestCart } from "@/helpers/guest-cart";
+import { saveLastStoreOrder } from "@/helpers/last-store-order";
 import { normalizeCityQuery } from "@/helpers/city-search";
 import {
   buildStoreOrderPayload,
@@ -151,40 +152,42 @@ const PaymentForm = () => {
         }
       }
 
+      // Land on thank-you immediately — never leave the buyer on an empty cart
+      // page while emails / cleanup finish in the background.
+      const thankYouState = {
+        orderId,
+        totalPrice: payload.totalPrice,
+        totalQuantity: payload.totalQuantity,
+        city: resolvedCity,
+        paymentMethod,
+        email: formData.email,
+        items: payload.items,
+        contactDetails: payload.contactDetails,
+      };
+      saveLastStoreOrder(thankYouState);
+      navigate("/order/thank-you", {
+        state: thankYouState,
+        replace: true,
+      });
+
       // COD: clear any earlier failed online attempt for the same cart.
       if (buyerUid) {
-        await cancelMatchingAwaitingPaymentOrders(db, {
+        void cancelMatchingAwaitingPaymentOrders(db, {
           userId: buyerUid,
           totalPrice: payload.totalPrice,
           totalQuantity: payload.totalQuantity,
           exceptOrderId: orderId,
         }).catch(() => null);
-        await updateUserCart(buyerUid, []).catch(() => null);
+        void updateUserCart(buyerUid, []).catch(() => null);
       }
 
       clearGuestCart();
       dispatch(clearCart());
-      // COD: wait for buyer+admin emails so navigation does not abort them.
-      await Promise.race([
-        Promise.allSettled([
-          createStoreOrderNotification({ orderId, order: payload }),
-          notifyStoreOrderEmails(orderId, payload),
-        ]),
-        new Promise((resolve) => setTimeout(resolve, 12000)),
+      // Thank-you page also sends backup emails; keepalive covers navigation.
+      void Promise.allSettled([
+        createStoreOrderNotification({ orderId, order: payload }),
+        notifyStoreOrderEmails(orderId, payload),
       ]);
-      navigate("/order/thank-you", {
-        state: {
-          orderId,
-          totalPrice: payload.totalPrice,
-          totalQuantity: payload.totalQuantity,
-          city: resolvedCity,
-          paymentMethod,
-          email: formData.email,
-          items: payload.items,
-          contactDetails: payload.contactDetails,
-        },
-        replace: true,
-      });
     } catch (err) {
       console.error("Error creating store order/payment:", err);
       if (createdOrderId) {
@@ -214,6 +217,28 @@ const PaymentForm = () => {
       setSubmitting(false);
     }
   };
+
+  if (submitting) {
+    return (
+      <div className="checkout-page checkout-processing" dir="rtl">
+        <div className="checkout-processing-card" role="status" aria-live="polite">
+          <picture>
+            <source srcSet="/petzo-logo-mark.webp" type="image/webp" />
+            <img
+              className="checkout-processing-logo"
+              src="/petzo-logo.jpg"
+              alt="Petzo"
+              width={88}
+              height={88}
+            />
+          </picture>
+          <p className="checkout-processing-brand">Petzo</p>
+          <h1>ממתינים לאישור ההזמנה…</h1>
+          <p>שומרים את הרכישה שלכם. עוד רגע תעברו למסך האישור.</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!items.length) {
     return (
