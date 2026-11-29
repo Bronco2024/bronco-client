@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -13,7 +13,10 @@ import { clearCart } from "@/redux/cartSlice";
 import { updateUserCart } from "@/helpers/firebase-helpers";
 import { ensureCheckoutUser } from "@/helpers/checkout-auth";
 import { clearGuestCart } from "@/helpers/guest-cart";
-import { saveLastStoreOrder } from "@/helpers/last-store-order";
+import {
+  loadLastStoreOrder,
+  saveLastStoreOrder,
+} from "@/helpers/last-store-order";
 import { normalizeCityQuery } from "@/helpers/city-search";
 import {
   buildStoreOrderPayload,
@@ -48,6 +51,9 @@ const PaymentForm = () => {
   const { currentUser } = useAuth();
   const { items, totalQuantity, totalPrice } = useSelector((state) => state.cart);
   const [submitting, setSubmitting] = useState(false);
+  // Stays true after a successful place-order so we never flash the empty-cart
+  // screen between clearCart() and thank-you unmount.
+  const [orderHandedOff, setOrderHandedOff] = useState(false);
   const [error, setError] = useState("");
   const [paymentMethod, setPaymentMethod] = useState(
     ORDER_PAYMENT_METHODS.COD
@@ -107,7 +113,9 @@ const PaymentForm = () => {
     }
 
     setSubmitting(true);
+    setError("");
     let createdOrderId = null;
+    let handedOff = false;
     try {
       // Guests: silent anonymous Firebase session (no registration form).
       const checkoutUser = await ensureCheckoutUser().catch(() => null);
@@ -128,6 +136,8 @@ const PaymentForm = () => {
         try {
           const payment = await startOnlineStorePayment(orderId);
           if (payment.alreadyPaid && payment.redirectUrl) {
+            setOrderHandedOff(true);
+            handedOff = true;
             if (buyerUid) {
               await updateUserCart(buyerUid, []).catch(() => null);
             }
@@ -140,6 +150,8 @@ const PaymentForm = () => {
             throw new Error("לא התקבלה כתובת תשלום");
           }
           // Keep cart until payment completes — webhook/thank-you clear it.
+          setOrderHandedOff(true);
+          handedOff = true;
           window.location.assign(payment.url);
           return;
         } catch (paymentError) {
@@ -152,8 +164,10 @@ const PaymentForm = () => {
         }
       }
 
-      // Land on thank-you immediately — never leave the buyer on an empty cart
-      // page while emails / cleanup finish in the background.
+      // Lock UI on the waiting screen BEFORE clearing the cart / navigating.
+      setOrderHandedOff(true);
+      handedOff = true;
+
       const thankYouState = {
         orderId,
         totalPrice: payload.totalPrice,
@@ -214,11 +228,13 @@ const PaymentForm = () => {
         }
       }
     } finally {
-      setSubmitting(false);
+      // Never unlock the waiting screen after a successful handoff — that was
+      // flashing "אין פריטים לתשלום" before thank-you mounted.
+      if (!handedOff) setSubmitting(false);
     }
   };
 
-  if (submitting) {
+  if (submitting || orderHandedOff) {
     return (
       <div className="checkout-page checkout-processing" dir="rtl">
         <div className="checkout-processing-card" role="status" aria-live="polite">
@@ -241,10 +257,21 @@ const PaymentForm = () => {
   }
 
   if (!items.length) {
+    const lastOrder = loadLastStoreOrder();
+    if (lastOrder?.orderId) {
+      return (
+        <Navigate
+          to={`/order/thank-you?orderId=${encodeURIComponent(lastOrder.orderId)}`}
+          replace
+          state={lastOrder}
+        />
+      );
+    }
     return (
       <div className="checkout-page" dir="rtl">
         <div className="checkout-empty">
-          <h1>אין פריטים לתשלום</h1>
+          <h1>העגלה ריקה</h1>
+          <p>הוסיפו מוצר מהחנות כדי להמשיך לתשלום.</p>
           <Link to="/our-products">חזרה לחנות</Link>
         </div>
       </div>
