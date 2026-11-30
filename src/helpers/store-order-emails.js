@@ -81,7 +81,7 @@ export const buildBuyerOrderEmail = ({ orderId, order = {}, siteUrl = SITE_URL }
   return { subject, message, to: order.email || "" };
 };
 
-/** Admin alert — new store order landed. */
+/** Admin alert — new store order landed (טיפול הזמנות only). */
 export const buildAdminOrderEmail = ({
   orderId,
   order = {},
@@ -96,12 +96,15 @@ export const buildAdminOrderEmail = ({
     "";
   const origin = String(siteUrl || SITE_URL).replace(/\/$/, "");
   const shortId = String(orderId || "").slice(0, 8);
+  const manageUrl = orderId
+    ? `${origin}/admin/all-purchases?orderId=${encodeURIComponent(orderId)}`
+    : `${origin}/admin/all-purchases`;
   const subject = shortId
-    ? `${SITE_NAME}: הזמנה חדשה #${shortId}`
-    : `${SITE_NAME}: הזמנה חדשה בחנות`;
+    ? `${SITE_NAME} [הזמנות]: הזמנה חדשה #${shortId}`
+    : `${SITE_NAME} [הזמנות]: הזמנה חדשה בחנות`;
 
   const message = [
-    "התקבלה הזמנה חדשה בחנות Petzo.",
+    "📦 טיפול הזמנות — התקבלה הזמנה חדשה בחנות Petzo.",
     "",
     `מספר הזמנה: ${orderId || ""}`,
     `סטטוס: ${order.status || ""}`,
@@ -115,16 +118,17 @@ export const buildAdminOrderEmail = ({
     ...contactBlock(order),
     order.notes ? `הערות: ${order.notes}` : null,
     "",
-    `ניהול הזמנות: ${origin}/admin/all-purchases`,
+    "לחצו כאן לטיפול בהזמנה (ניהול הזמנות — לא עגלת קניות):",
+    manageUrl,
   ]
     .filter((line) => line !== null && line !== undefined)
     .join("\n");
 
-  return { subject, message, to: adminEmail || ADMIN_EMAIL };
+  return { subject, message, to: adminEmail || ADMIN_EMAIL, manageUrl };
 };
 
 export const getOrderNotificationTitle = (order = {}) => {
   const qty = order.totalQuantity || order.items?.length || 0;
   const total = formatMoney(order.totalPrice);
-  return `הזמנה חדשה · ${qty} פריטים · ${total}`;
+  return `טיפול הזמנות · ${qty} פריטים · ${total}`;
 };

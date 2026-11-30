@@ -290,12 +290,29 @@
     border-radius: 18px;
 }
 
+.admin-notifications-panel--orders {
+    background: #f3f8ff;
+    border-color: #c5d7f0;
+}
+
+.admin-notifications-panel--publish {
+    background: #fff8ef;
+    border-color: #f0d2a5;
+}
+
 .admin-notifications-panel h2 {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 0 0 12px;
+    margin: 0 0 8px;
     font-size: 1.05rem;
+}
+
+.admin-notifications-hint {
+    margin: 0 0 12px;
+    color: var(--color-muted, #6b7c8f);
+    font-size: 0.9rem;
+    line-height: 1.45;
 }
 
 .admin-notification-item {

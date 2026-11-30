@@ -173,11 +173,14 @@ const buildAdminOrderEmail = ({
     "";
   const origin = String(siteUrl || SITE_URL).replace(/\/$/, "");
   const shortId = String(orderId || "").slice(0, 8);
+  const manageUrl = orderId
+    ? `${origin}/admin/all-purchases?orderId=${encodeURIComponent(orderId)}`
+    : `${origin}/admin/all-purchases`;
   const subject = shortId
-    ? `${SITE_NAME}: הזמנה חדשה #${shortId}`
-    : `${SITE_NAME}: הזמנה חדשה בחנות`;
+    ? `${SITE_NAME} [הזמנות]: הזמנה חדשה #${shortId}`
+    : `${SITE_NAME} [הזמנות]: הזמנה חדשה בחנות`;
   const text = [
-    "התקבלה הזמנה חדשה בחנות Petzo.",
+    "📦 טיפול הזמנות — התקבלה הזמנה חדשה בחנות Petzo.",
     "",
     `מספר הזמנה: ${orderId || ""}`,
     `סטטוס: ${order.status || ""}`,
@@ -191,22 +194,49 @@ const buildAdminOrderEmail = ({
     ...contactBlock(order),
     order.notes ? `הערות: ${order.notes}` : null,
     "",
-    `ניהול הזמנות: ${origin}/admin/all-purchases`,
+    "לחצו כאן לטיפול בהזמנה (ניהול הזמנות — לא עגלת קניות):",
+    manageUrl,
   ]
     .filter((line) => line !== null && line !== undefined)
     .join("\n");
+
+  const htmlBody = `
+    <p style="margin:0 0 8px;font-size:13px;font-weight:800;color:#ff861c;letter-spacing:0.04em;">טיפול הזמנות</p>
+    <h1 style="margin:0 0 14px;font-size:22px;color:#173b5e;">הזמנה חדשה בחנות</h1>
+    <div style="padding:14px 16px;background:#f7faf8;border:1px solid #e2ebe7;border-radius:10px;margin:0 0 18px;">
+      <p style="margin:0 0 6px;"><strong>מספר הזמנה:</strong> ${orderId || ""}</p>
+      <p style="margin:0 0 6px;"><strong>תשלום:</strong> ${payment}${order.paymentStatus ? ` (${order.paymentStatus})` : ""}</p>
+      <p style="margin:0;"><strong>סה״כ:</strong> ${formatMoney(order.totalPrice)}</p>
+    </div>
+    ${messageToHtml(
+      [
+        "פריטים:",
+        ...(items.length ? items : ["• אין פירוט"]),
+        "",
+        "לקוח:",
+        ...contactBlock(order),
+        order.notes ? `הערות: ${order.notes}` : null,
+      ]
+        .filter((line) => line !== null && line !== undefined)
+        .join("\n")
+    )}
+    <p style="margin:22px 0 0;">
+      <a href="${manageUrl}" style="display:inline-block;padding:14px 20px;background:#173b5e;color:#ffffff;text-decoration:none;border-radius:10px;font-weight:800;">לטיפול בהזמנה</a>
+    </p>
+    <p style="margin:12px 0 0;font-size:13px;color:#64748b;">הכפתור פותח את ניהול ההזמנות באזור המנהל — לא את עגלת הקניות.</p>
+  `;
 
   return {
     to: adminEmail || ADMIN_EMAIL,
     subject,
     text,
-    html: wrapEmail(subject, messageToHtml(text)),
+    html: wrapEmail(subject, htmlBody),
   };
 };
 
 const getOrderNotificationTitle = (order = {}) => {
   const qty = order.totalQuantity || order.items?.length || 0;
-  return `הזמנה חדשה · ${qty} פריטים · ${formatMoney(order.totalPrice)}`;
+  return `טיפול הזמנות · ${qty} פריטים · ${formatMoney(order.totalPrice)}`;
 };
 
 module.exports = {

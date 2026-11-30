@@ -46,11 +46,12 @@ export const createPendingAdNotification = async ({ adId, ad }) => {
   if (!adId || !ad) return;
 
   // Fast path for the publisher: only wait on the in-app admin inbox write.
+  const isStore = ad.category === "חנות" || ad.listingKind === "store";
   await addDoc(collection(db, "adminNotifications"), {
     type: ADMIN_NOTIFICATION_TYPES.PENDING_AD,
     adId,
     title: getNotificationTitle(ad),
-    category: ad.category || "",
+    category: isStore ? "פרסום · חנות" : "פרסום · מודעות",
     location: ad.location || "",
     read: false,
     createdAt: new Date(),
@@ -82,7 +83,7 @@ export const createStoreOrderNotification = async ({ orderId, order = {} }) => {
       type: ADMIN_NOTIFICATION_TYPES.STORE_ORDER,
       orderId: String(orderId),
       title: getOrderNotificationTitle(order),
-      category: "חנות",
+      category: "טיפול הזמנות",
       location: order.contactDetails?.city || "",
       totalPrice: Number(order.totalPrice) || 0,
       paymentMethod: order.paymentMethod || "",

@@ -54,14 +54,18 @@ describe("store order emails", () => {
     });
 
     expect(email.to).toBe(ADMIN_EMAIL);
+    expect(email.subject).toContain("[הזמנות]");
     expect(email.subject).toContain("הזמנה חדשה");
     expect(email.message).toContain("ord-2");
     expect(email.message).toContain("דני כהן");
-    expect(email.message).toContain("/admin/all-purchases");
+    expect(email.message).toContain("טיפול הזמנות");
+    expect(email.message).toContain("/admin/all-purchases?orderId=ord-2");
+    expect(email.message).not.toContain("/cart");
+    expect(email.message).not.toContain("העגלה שלי");
   });
 
   test("builds inbox title with totals", () => {
-    expect(getOrderNotificationTitle(sampleOrder)).toContain("הזמנה חדשה");
+    expect(getOrderNotificationTitle(sampleOrder)).toContain("טיפול הזמנות");
     expect(getOrderNotificationTitle(sampleOrder)).toContain("2 פריטים");
     expect(getOrderNotificationTitle(sampleOrder)).toContain("₪120");
   });
