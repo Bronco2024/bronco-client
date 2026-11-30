@@ -1,0 +1,57 @@
+:root {
+  --bg-0: #dceaf1;
+  --bg-1: #eef5f8;
+  --ink: #0a2a38;
+  --ink-soft: #3d5a68;
+  --line: rgba(11, 79, 108, 0.14);
+  --panel: rgba(255, 255, 255, 0.78);
+  --panel-solid: #ffffff;
+  --accent: #0b4f6c;
+  --accent-2: #167a9c;
+  --mint: #1f8a70;
+  --warn: #b45309;
+  --danger: #b42318;
+  --result: #063447;
+  --shadow: 0 18px 40px rgba(8, 40, 56, 0.08);
+  --radius: 18px;
+  --font: 'Heebo', system-ui, sans-serif;
+  --display: 'Rubik', 'Heebo', sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 600px at 100% -10%, rgba(126, 200, 227, 0.45), transparent 60%),
+    radial-gradient(900px 500px at -10% 100%, rgba(31, 138, 112, 0.18), transparent 55%),
+    linear-gradient(165deg, var(--bg-0), var(--bg-1) 45%, #f4fafc);
+  background-attachment: fixed;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
