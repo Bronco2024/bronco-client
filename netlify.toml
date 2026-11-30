@@ -24,6 +24,32 @@
   status = 200
   force = true
 
+# Brand icons must stay crawlable as real files (not SPA index.html).
+[[redirects]]
+  from = "/favicon.ico"
+  to = "/favicon.ico"
+  status = 200
+[[redirects]]
+  from = "/favicon.svg"
+  to = "/favicon.svg"
+  status = 200
+[[redirects]]
+  from = "/favicon-48.png"
+  to = "/favicon-48.png"
+  status = 200
+[[redirects]]
+  from = "/favicon-96.png"
+  to = "/favicon-96.png"
+  status = 200
+[[redirects]]
+  from = "/sitemap.xml"
+  to = "/sitemap.xml"
+  status = 200
+[[redirects]]
+  from = "/robots.txt"
+  to = "/robots.txt"
+  status = 200
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

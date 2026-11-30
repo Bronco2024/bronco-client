@@ -1,5 +1,11 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
+Allow: /
+Allow: /favicon.ico
+Allow: /favicon.svg
+Allow: /favicon-48.png
+Allow: /favicon-96.png
+Allow: /apple-touch-icon.png
 Disallow:
 
 Sitemap: https://petzo.co.il/sitemap.xml
