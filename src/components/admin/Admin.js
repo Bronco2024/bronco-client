@@ -56,8 +56,9 @@ const Admin = () => {
     const [sponsorToDelete, setSponsorToDelete] = useState(null);
     const [refresh, setRefresh] = useState(false);
     const tabFromUrl = searchParams.get("tab");
+    // Empty = hub only (clearer landing). URL ?tab= opens a work section.
     const [activeTab, setActiveTab] = useState(
-        ["products", "ads", "sponsors"].includes(tabFromUrl) ? tabFromUrl : "products"
+        ["products", "ads", "sponsors"].includes(tabFromUrl) ? tabFromUrl : ""
     );
     const [ads, setAds] = useState([])
     const [adStatusFilter, setAdStatusFilter] = useState("pending")
@@ -65,18 +66,33 @@ const Admin = () => {
         useAdminNotifications(true);
 
     useEffect(() => {
-        if (["products", "ads", "sponsors"].includes(tabFromUrl) && tabFromUrl !== activeTab) {
-            setActiveTab(tabFromUrl);
-            if (tabFromUrl === "ads") setAdStatusFilter("pending");
+        if (["products", "ads", "sponsors"].includes(tabFromUrl)) {
+            if (tabFromUrl !== activeTab) {
+                setActiveTab(tabFromUrl);
+                if (tabFromUrl === "ads") setAdStatusFilter("pending");
+            }
+            return;
         }
+        if (activeTab) setActiveTab("");
     }, [tabFromUrl, activeTab]);
 
     const selectTab = (tab) => {
         setActiveTab(tab);
         const next = new URLSearchParams(searchParams);
-        next.set("tab", tab);
+        if (tab) next.set("tab", tab);
+        else next.delete("tab");
         setSearchParams(next, { replace: true });
+        if (tab === "ads") setAdStatusFilter("pending");
     };
+
+    const workTitle =
+        activeTab === "products"
+            ? "החנות שלי"
+            : activeTab === "ads"
+              ? "פרסום לאישור"
+              : activeTab === "sponsors"
+                ? "ספונסורים"
+                : "";
 
     useEffect(() => {
         const fetchSponsors = async () => {
@@ -309,161 +325,170 @@ const Admin = () => {
 
     return (
         <div className="admin-page" dir="rtl">
-            <section className="account-hero admin-hero">
-                <div className="account-hero-copy">
-                    <span className="section-kicker">ניהול האתר</span>
-                    <h1>אזור המנהל</h1>
-                    <p>
-                        המוצרים שלי בחנות, אישור מודעות, הזמנות ומעקב אחרי התראות —
-                        הכל במקום אחד.
-                    </p>
-                </div>
-                <div className="account-hero-actions">
-                    <button
-                        type="button"
-                        className="account-primary-button"
-                        onClick={() => {
-                            selectTab("products");
-                            navigate(`/publish_ad?category=${encodeURIComponent("חנות")}`);
-                        }}
-                    >
-                        <FontAwesomeIcon icon={faStore} />
-                        הוסף מוצר
-                    </button>
-                    <button
-                        type="button"
-                        className="account-secondary-button"
-                        onClick={() => navigate('/admin/all-purchases')}
-                    >
-                        <FontAwesomeIcon icon={faClipboardList} />
-                        טיפול הזמנות
-                    </button>
-                    {activeTab === "sponsors" && (
-                        <button
-                            type="button"
-                            className="account-primary-button"
-                            onClick={() => navigate('/admin/add-sponsor')}
-                        >
-                            <FontAwesomeIcon icon={faPlus} />
-                            הוסף ספונסור
-                        </button>
+            <header className="admin-hub-header">
+                <p className="admin-hub-brand">Petzo</p>
+                <h1>אזור המנהל</h1>
+                <p>בחרו מה לטפל בו — הזמנות, פרסום, או החנות.</p>
+            </header>
+
+            <section className="admin-hub-grid" aria-label="תפריט מנהל">
+                <button
+                    type="button"
+                    className="admin-hub-card admin-hub-card--orders"
+                    onClick={() => navigate("/admin/all-purchases")}
+                >
+                    <FontAwesomeIcon icon={faClipboardList} />
+                    <strong>טיפול הזמנות</strong>
+                    <span>הזמנות מהחנות — עדכון סטטוס ומשלוח</span>
+                    {orderNotifications.length > 0 ? (
+                        <em>{orderNotifications.length} חדשות</em>
+                    ) : (
+                        <em className="is-quiet">פתח לוח הזמנות</em>
                     )}
-                </div>
+                </button>
+
+                <button
+                    type="button"
+                    className={`admin-hub-card admin-hub-card--publish${activeTab === "ads" ? " is-active" : ""}`}
+                    onClick={() => selectTab("ads")}
+                >
+                    <FontAwesomeIcon icon={faBell} />
+                    <strong>פרסום</strong>
+                    <span>אישור או דחייה של מודעות חדשות</span>
+                    {pendingCount > 0 ? (
+                        <em>{pendingCount} ממתינות</em>
+                    ) : (
+                        <em className="is-quiet">אין ממתינות</em>
+                    )}
+                </button>
+
+                <button
+                    type="button"
+                    className={`admin-hub-card admin-hub-card--store${activeTab === "products" ? " is-active" : ""}`}
+                    onClick={() => selectTab("products")}
+                >
+                    <FontAwesomeIcon icon={faStore} />
+                    <strong>החנות שלי</strong>
+                    <span>מוצרים בחנות Petzo — הוספה ועריכה</span>
+                    <em className="is-quiet">{storeCount} מוצרים</em>
+                </button>
+
+                <button
+                    type="button"
+                    className={`admin-hub-card admin-hub-card--muted${activeTab === "sponsors" ? " is-active" : ""}`}
+                    onClick={() => selectTab("sponsors")}
+                >
+                    <FontAwesomeIcon icon={faPlus} />
+                    <strong>ספונסורים</strong>
+                    <span>ניהול ספונסורים באתר</span>
+                    <em className="is-quiet">{sponsors.length} פעילים</em>
+                </button>
             </section>
 
-            <section className="account-stats" aria-label="סיכום ניהול">
-                <div>
-                    <strong>{storeCount}</strong>
-                    <span>מוצרים בחנות</span>
-                </div>
-                <div>
-                    <strong>{pendingCount}</strong>
-                    <span>פרסום ממתין</span>
-                </div>
-                <div>
-                    <strong>{marketplaceAds.length}</strong>
-                    <span>מודעות באתר</span>
-                </div>
-                <div>
-                    <strong>{visibleNotificationCount}</strong>
-                    <span>התראות חדשות</span>
-                </div>
-            </section>
-
-            {orderNotifications.length > 0 && (
-                <section className="admin-notifications-panel admin-notifications-panel--orders">
-                    <h2>
-                        <FontAwesomeIcon icon={faClipboardList} />
-                        טיפול הזמנות ({orderNotifications.length})
-                    </h2>
-                    <p className="admin-notifications-hint">
-                        הזמנות חדשות מהחנות — לחיצה פותחת את ניהול ההזמנות (לא את העגלה).
-                    </p>
-                    {orderNotifications.map((notification) => (
-                        <button
-                            key={notification.id}
-                            type="button"
-                            className="admin-notification-item"
-                            onClick={() => {
-                                markOrderNotificationsRead(notification.orderId).catch(() => null);
-                                navigate(
-                                    `/admin/all-purchases?orderId=${encodeURIComponent(
-                                        notification.orderId
-                                    )}`
-                                );
-                            }}
-                        >
-                            <strong>{notification.title}</strong>
-                            <span>{notification.category || "טיפול הזמנות"}</span>
-                            {notification.location && <span>{notification.location}</span>}
-                            <span className="admin-notification-cta">פתח לטיפול בהזמנה</span>
-                        </button>
-                    ))}
+            {visibleNotificationCount > 0 && (
+                <section className="admin-todo" aria-label="דורש טיפול">
+                    <h2>דורש טיפול עכשיו</h2>
+                    <ul className="admin-todo-list">
+                        {orderNotifications.map((notification) => (
+                            <li key={notification.id}>
+                                <button
+                                    type="button"
+                                    className="admin-todo-item"
+                                    onClick={() => {
+                                        markOrderNotificationsRead(notification.orderId).catch(
+                                            () => null
+                                        );
+                                        navigate(
+                                            `/admin/all-purchases?orderId=${encodeURIComponent(
+                                                notification.orderId
+                                            )}`
+                                        );
+                                    }}
+                                >
+                                    <span className="admin-todo-tag admin-todo-tag--order">
+                                        הזמנה
+                                    </span>
+                                    <strong>{notification.title}</strong>
+                                    <span className="admin-todo-cta">לטיפול</span>
+                                </button>
+                            </li>
+                        ))}
+                        {publishNotifications.map((notification) => (
+                            <li key={notification.id}>
+                                <button
+                                    type="button"
+                                    className="admin-todo-item"
+                                    onClick={() => {
+                                        selectTab("ads");
+                                        const matchedAd = ads.find(
+                                            (ad) => ad.id === notification.adId
+                                        );
+                                        if (matchedAd) {
+                                            markAdNotificationsRead(notification.adId).catch(
+                                                () => null
+                                            );
+                                            navigate(getListingPath(matchedAd), {
+                                                state: { ad: matchedAd },
+                                            });
+                                            return;
+                                        }
+                                        dismissAdminNotificationsForAd(notification.adId).catch(
+                                            () => null
+                                        );
+                                    }}
+                                >
+                                    <span className="admin-todo-tag admin-todo-tag--publish">
+                                        פרסום
+                                    </span>
+                                    <strong>{notification.title}</strong>
+                                    <span className="admin-todo-cta">לאישור</span>
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
                 </section>
             )}
 
-            {publishNotifications.length > 0 && (
-                <section className="admin-notifications-panel admin-notifications-panel--publish">
-                    <h2>
-                        <FontAwesomeIcon icon={faBell} />
-                        פרסום לאישור ({publishNotifications.length})
-                    </h2>
-                    <p className="admin-notifications-hint">
-                        מודעות ומוצרים שממתינים לאישור פרסום באתר.
-                    </p>
-                    {publishNotifications.map((notification) => (
-                        <button
-                            key={notification.id}
-                            type="button"
-                            className="admin-notification-item"
-                            onClick={() => {
-                                selectTab("ads");
-                                setAdStatusFilter("pending");
-                                const matchedAd = ads.find((ad) => ad.id === notification.adId);
-                                if (matchedAd) {
-                                    markAdNotificationsRead(notification.adId).catch(() => null);
-                                    navigate(getListingPath(matchedAd), { state: { ad: matchedAd } });
-                                    return;
+            {activeTab ? (
+            <section className="account-panel admin-work">
+                <div className="admin-work-head">
+                    <div>
+                        <p className="admin-work-kicker">עבודה</p>
+                        <h2>{workTitle}</h2>
+                    </div>
+                    <div className="admin-work-actions">
+                        {activeTab === "products" && (
+                            <button
+                                type="button"
+                                className="account-primary-button"
+                                onClick={() =>
+                                    navigate(
+                                        `/publish_ad?category=${encodeURIComponent("חנות")}`
+                                    )
                                 }
-                                dismissAdminNotificationsForAd(notification.adId).catch(() => null);
-                            }}
-                        >
-                            <strong>{notification.title}</strong>
-                            <span>{notification.category || "פרסום"}</span>
-                            {notification.location && <span>{notification.location}</span>}
-                            <span className="admin-notification-cta">לאישור פרסום</span>
-                        </button>
-                    ))}
-                </section>
-            )}
-
-            <section className="account-panel">
-                <div className="admin-tabs">
-                    <button
-                        type="button"
-                        className={`admin-tab ${activeTab === "products" ? "active" : ""}`}
-                        onClick={() => selectTab("products")}
-                    >
-                        המוצרים שלי
-                        {storeCount > 0 && (
-                            <span className="admin-tab-badge">{storeCount}</span>
+                            >
+                                <FontAwesomeIcon icon={faStore} />
+                                הוסף מוצר
+                            </button>
                         )}
-                    </button>
-                    <button
-                        type="button"
-                        className={`admin-tab ${activeTab === "ads" ? "active" : ""}`}
-                        onClick={() => selectTab("ads")}
-                    >
-                        מודעות / פרסום
-                        {pendingCount > 0 && <span className="admin-tab-badge">{pendingCount}</span>}
-                    </button>
-                    <button
-                        type="button"
-                        className={`admin-tab ${activeTab === "sponsors" ? "active" : ""}`}
-                        onClick={() => selectTab("sponsors")}
-                    >
-                        ספונסורים
-                    </button>
+                        {activeTab === "sponsors" && (
+                            <button
+                                type="button"
+                                className="account-primary-button"
+                                onClick={() => navigate("/admin/add-sponsor")}
+                            >
+                                <FontAwesomeIcon icon={faPlus} />
+                                הוסף ספונסור
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            className="admin-work-close"
+                            onClick={() => selectTab("")}
+                        >
+                            סגור
+                        </button>
+                    </div>
                 </div>
 
                 {activeTab === "products" ? (
@@ -753,6 +778,7 @@ const Admin = () => {
                     </>
                 )}
             </section>
+            ) : null}
 
             <Modal isVisible={isModalVisible} title="מחיקת ספונסור" onClose={closeModal}>
                 <div className="modal-content-custom">
