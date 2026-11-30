@@ -7,5 +7,18 @@ https://www.petzo.co.il/*  https://petzo.co.il/:splat  301!
 # Static Netlify Forms endpoint (must stay above SPA catch-all)
 /store-order-form.html  /store-order-form.html  200!
 
+# Favicons / brand icons — keep as real static files for Google crawl
+/favicon.ico  /favicon.ico  200
+/favicon.svg  /favicon.svg  200
+/favicon-48.png  /favicon-48.png  200
+/favicon-96.png  /favicon-96.png  200
+/favicon-64.png  /favicon-64.png  200
+/apple-touch-icon.png  /apple-touch-icon.png  200
+/logo192.png  /logo192.png  200
+/logo512.png  /logo512.png  200
+/manifest.json  /manifest.json  200
+/robots.txt  /robots.txt  200
+/sitemap.xml  /sitemap.xml  200
+
 # SPA
 /*    /index.html   200
