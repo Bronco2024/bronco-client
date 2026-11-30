@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b4f6c" />
+  <title>מחשבון מזיגה | תנובה</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800&family=Rubik:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg0: #dceaf1;
+      --bg1: #eef5f8;
+      --ink: #0a2a38;
+      --soft: #3d5a68;
+      --line: rgba(11,79,108,.14);
+      --accent: #0b4f6c;
+      --accent2: #167a9c;
+      --danger: #b42318;
+      --panel: rgba(255,255,255,.82);
+      --font: Heebo, system-ui, sans-serif;
+      --display: Rubik, Heebo, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      color: var(--ink);
+      background:
+        radial-gradient(900px 480px at 100% -10%, rgba(126,200,227,.4), transparent 60%),
+        linear-gradient(165deg, var(--bg0), var(--bg1));
+      min-height: 100vh;
+      padding: 1rem 1rem 2.5rem;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .kicker { margin: 0; color: var(--accent2); font-weight: 700; font-size: .85rem; }
+    h1 {
+      margin: .2rem 0 0;
+      font-family: var(--display);
+      font-size: clamp(1.55rem, 5vw, 2.1rem);
+      line-height: 1.15;
+    }
+    .sub { margin: .45rem 0 1rem; color: var(--soft); line-height: 1.45; }
+    .tabs {
+      display: flex; gap: .35rem; overflow-x: auto;
+      background: rgba(255,255,255,.55);
+      border: 1px solid var(--line);
+      border-radius: 999px; padding: .3rem; margin-bottom: 1rem;
+    }
+    .tab {
+      border: 0; background: transparent; color: var(--soft);
+      padding: .55rem .95rem; border-radius: 999px; font: inherit; font-weight: 700;
+      white-space: nowrap;
+    }
+    .tab.on { background: var(--accent); color: #fff; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 1rem 1.05rem 1.15rem;
+      backdrop-filter: blur(8px);
+    }
+    h2 { margin: 0 0 .35rem; font-family: var(--display); font-size: 1.15rem; }
+    .lead { margin: 0 0 1rem; color: var(--soft); font-size: .95rem; }
+    .grid { display: grid; gap: .75rem; grid-template-columns: 1fr; }
+    @media (min-width: 560px) { .grid.two { grid-template-columns: 1fr 1fr; } }
+    label { display: grid; gap: .3rem; font-weight: 700; font-size: .9rem; }
+    input, select {
+      width: 100%; border: 1px solid var(--line); border-radius: 12px;
+      padding: .7rem .8rem; font: inherit; background: #fff; color: var(--ink);
+    }
+    .result {
+      margin-top: 1rem; padding: 1rem;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #063447, #0b4f6c 55%, #167a9c);
+      color: #f3fbff;
+    }
+    .result .lbl { margin: 0; opacity: .85; font-size: .9rem; }
+    .result .val {
+      margin: .25rem 0 0; font-family: var(--display);
+      font-size: clamp(1.25rem, 4vw, 1.75rem); font-weight: 700;
+    }
+    .result .meta { margin: .5rem 0 0; opacity: .9; font-size: .9rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+    button.btn {
+      border: 0; border-radius: 12px; padding: .65rem 1rem;
+      font: inherit; font-weight: 700; cursor: pointer;
+    }
+    .primary { background: var(--accent); color: #fff; }
+    .secondary { background: rgba(11,79,108,.1); color: var(--accent); }
+    .danger { background: rgba(180,35,24,.1); color: var(--danger); }
+    .ghost { background: transparent; border: 1px solid var(--line); color: var(--soft); }
+    .card {
+      border: 1px solid var(--line); border-radius: 14px;
+      padding: .85rem; background: rgba(255,255,255,.72); margin-bottom: .75rem;
+    }
+    .ord {
+      display: inline-grid; place-items: center;
+      width: 1.9rem; height: 1.9rem; border-radius: 50%;
+      background: var(--accent); color: #fff; font-weight: 700; font-size: .85rem;
+      margin-left: .5rem;
+    }
+    .tank-out {
+      margin-top: .65rem; padding: .65rem .75rem; border-radius: 10px;
+      background: rgba(6,52,71,.06); border: 1px dashed rgba(11,79,108,.25);
+      font-weight: 700;
+    }
+    .hidden { display: none !important; }
+    .hint { margin: .75rem 0 0; color: var(--soft); font-size: .88rem; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .55rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="kicker">תנובה · כלי אישי</p>
+    <h1>מחשבון מזיגה אוטומט</h1>
+    <p class="sub">מזין מוצר ושעת פריקה — מקבל מתי להתחיל מזיגה לפי זמן טפטוף. הנתונים נשמרים במכשיר בלבד.</p>
+
+    <nav class="tabs" aria-label="ניווט">
+      <button type="button" class="tab on" data-tab="calc">חישוב מהיר</button>
+      <button type="button" class="tab" data-tab="tanks">סדר מיכלים</button>
+      <button type="button" class="tab" data-tab="products">מוצרים</button>
+    </nav>
+
+    <section id="view-calc" class="panel">
+      <h2>חישוב מהיר</h2>
+      <p class="lead">דוגמה: פריקה 05:00 + טפטוף 10 שעות → מזיגה 19:00 ביום שלפני.</p>
+      <div class="grid two">
+        <label>מוצר
+          <select id="quick-product"></select>
+        </label>
+        <label>שעת פריקה רצויה
+          <input id="quick-unload" type="datetime-local" />
+        </label>
+      </div>
+      <div id="quick-result" class="result hidden"></div>
+    </section>
+
+    <section id="view-tanks" class="panel hidden">
+      <h2>סדר מיכלי החמצה</h2>
+      <p class="lead">הוסף מיכלים לפי הסדר באולם.</p>
+      <div id="tank-list"></div>
+      <div class="actions">
+        <button type="button" class="btn primary" id="add-tank">הוסף מיכל</button>
+        <button type="button" class="btn secondary" id="clear-tanks">נקה רשימה</button>
+      </div>
+    </section>
+
+    <section id="view-products" class="panel hidden">
+      <h2>הגדרת מוצרים</h2>
+      <p class="lead">לכל מוצר מגדירים זמן טפטוף בשעות.</p>
+      <div id="product-list"></div>
+      <div class="actions">
+        <button type="button" class="btn primary" id="add-product">הוסף מוצר</button>
+      </div>
+      <p class="hint">«טבעי 25%» מוגדר כברירת מחדל עם 10 שעות — תוסיף את השאר בהמשך.</p>
+    </section>
+  </div>
+
+  <script>
+    const PRODUCTS_KEY = 'miziga.products.v1';
+    const TANKS_KEY = 'miziga.tanks.v1';
+
+    const seedProducts = [
+      { id: 'p-tivoni-25', name: 'טבעי 25%', dripHours: 10 },
+    ];
+
+    function uid(prefix) {
+      return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function loadProducts() {
+      try {
+        const raw = localStorage.getItem(PRODUCTS_KEY);
+        if (!raw) return seedProducts.map((p) => ({ ...p }));
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length ? parsed : seedProducts.map((p) => ({ ...p }));
+      } catch {
+        return seedProducts.map((p) => ({ ...p }));
+      }
+    }
+
+    function loadTanks() {
+      try {
+        const raw = localStorage.getItem(TANKS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    let products = loadProducts();
+    let tanks = loadTanks();
+
+    function save() {
+      localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products));
+      localStorage.setItem(TANKS_KEY, JSON.stringify(tanks));
+    }
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function defaultUnload() {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      d.setHours(5, 0, 0, 0);
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function calcPourStart(unloadIso, dripHours) {
+      if (!unloadIso || dripHours == null || isNaN(Number(dripHours))) return null;
+      const unload = new Date(unloadIso);
+      if (isNaN(unload.getTime())) return null;
+      return new Date(unload.getTime() - Number(dripHours) * 3600000);
+    }
+
+    function formatDateTime(date) {
+      if (!date || isNaN(date.getTime())) return '—';
+      return new Intl.DateTimeFormat('he-IL', {
+        weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: false,
+      }).format(date);
+    }
+
+    function formatDrip(hours) {
+      const h = Number(hours);
+      if (isNaN(h)) return '—';
+      const whole = Math.floor(h);
+      const mins = Math.round((h - whole) * 60);
+      if (mins === 0) return whole + ' שעות';
+      if (whole === 0) return mins + ' דקות';
+      return whole + ' שעות ו-' + mins + ' דקות';
+    }
+
+    const views = {
+      calc: document.getElementById('view-calc'),
+      tanks: document.getElementById('view-tanks'),
+      products: document.getElementById('view-products'),
+    };
+
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((b) => b.classList.remove('on'));
+        btn.classList.add('on');
+        Object.keys(views).forEach((k) => views[k].classList.toggle('hidden', k !== btn.dataset.tab));
+      });
+    });
+
+    const quickProduct = document.getElementById('quick-product');
+    const quickUnload = document.getElementById('quick-unload');
+    const quickResult = document.getElementById('quick-result');
+    quickUnload.value = defaultUnload();
+
+    function fillProductSelect(select, selected) {
+      select.innerHTML = '';
+      if (!products.length) {
+        const o = document.createElement('option');
+        o.value = '';
+        o.textContent = 'אין מוצרים';
+        select.appendChild(o);
+        return;
+      }
+      products.forEach((p) => {
+        const o = document.createElement('option');
+        o.value = p.id;
+        o.textContent = p.name + ' (' + formatDrip(p.dripHours) + ')';
+        if (p.id === selected) o.selected = true;
+        select.appendChild(o);
+      });
+    }
+
+    function renderQuick() {
+      const prev = quickProduct.value;
+      fillProductSelect(quickProduct, prev || products[0]?.id);
+      const p = products.find((x) => x.id === quickProduct.value);
+      const pour = p ? calcPourStart(quickUnload.value, p.dripHours) : null;
+      if (p && pour) {
+        quickResult.classList.remove('hidden');
+        quickResult.innerHTML =
+          '<p class="lbl">להתחיל מזיגה ב־</p>' +
+          '<p class="val">' + formatDateTime(pour) + '</p>' +
+          '<p class="meta">' + p.name + ' · טפטוף ' + formatDrip(p.dripHours) +
+          ' · פריקה ב־' + formatDateTime(new Date(quickUnload.value)) + '</p>';
+      } else {
+        quickResult.classList.add('hidden');
+        quickResult.innerHTML = '';
+      }
+    }
+
+    quickProduct.addEventListener('change', renderQuick);
+    quickUnload.addEventListener('change', renderQuick);
+    quickUnload.addEventListener('input', renderQuick);
+
+    function renderTanks() {
+      const list = document.getElementById('tank-list');
+      list.innerHTML = '';
+      if (!tanks.length) {
+        list.innerHTML = '<p class="hint">עדיין אין מיכלים. לחץ «הוסף מיכל».</p>';
+        return;
+      }
+      tanks.forEach((tank, index) => {
+        const product = products.find((p) => p.id === tank.productId);
+        const pour = product ? calcPourStart(tank.unloadAt, product.dripHours) : null;
+        const el = document.createElement('article');
+        el.className = 'card';
+        el.innerHTML =
+          '<div><span class="ord">' + (index + 1) + '</span><strong>' + (tank.label || ('מיכל ' + (index + 1))) + '</strong></div>' +
+          '<div class="grid two" style="margin-top:.65rem">' +
+          '<label>שם / מספר מיכל<input data-f="label" value="' + escapeAttr(tank.label) + '" /></label>' +
+          '<label>מוצר<select data-f="productId"></select></label>' +
+          '<label>שעת פריקה<input data-f="unloadAt" type="datetime-local" value="' + escapeAttr(tank.unloadAt) + '" /></label>' +
+          '</div>' +
+          '<div class="row-actions">' +
+          '<button type="button" class="btn ghost" data-a="up">↑</button>' +
+          '<button type="button" class="btn ghost" data-a="down">↓</button>' +
+          '<button type="button" class="btn danger" data-a="del">מחק</button>' +
+          '</div>' +
+          (pour
+            ? '<div class="tank-out">התחלת מזיגה: ' + formatDateTime(pour) + (product ? ' · טפטוף ' + formatDrip(product.dripHours) : '') + '</div>'
+            : '<div class="tank-out" style="color:#b45309">חסר מוצר או שעת פריקה.</div>');
+        const sel = el.querySelector('select[data-f="productId"]');
+        fillProductSelect(sel, tank.productId);
+        el.querySelectorAll('[data-f]').forEach((input) => {
+          input.addEventListener('change', () => {
+            tank[input.getAttribute('data-f')] = input.value;
+            save();
+            renderTanks();
+            renderQuick();
+          });
+          if (input.tagName === 'INPUT' && input.type !== 'datetime-local') {
+            input.addEventListener('input', () => {
+              tank[input.getAttribute('data-f')] = input.value;
+              save();
+            });
+          }
+        });
+        el.querySelector('[data-a="up"]').onclick = () => moveTank(index, -1);
+        el.querySelector('[data-a="down"]').onclick = () => moveTank(index, 1);
+        el.querySelector('[data-a="del"]').onclick = () => {
+          tanks = tanks.filter((t) => t.id !== tank.id);
+          save();
+          renderTanks();
+        };
+        list.appendChild(el);
+      });
+    }
+
+    function moveTank(index, dir) {
+      const next = index + dir;
+      if (next < 0 || next >= tanks.length) return;
+      const copy = tanks.slice();
+      const row = copy.splice(index, 1)[0];
+      copy.splice(next, 0, row);
+      tanks = copy;
+      save();
+      renderTanks();
+    }
+
+    function escapeAttr(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    }
+
+    document.getElementById('add-tank').onclick = () => {
+      tanks.push({
+        id: uid('t'),
+        label: 'מיכל ' + (tanks.length + 1),
+        productId: products[0]?.id || '',
+        unloadAt: defaultUnload(),
+      });
+      save();
+      renderTanks();
+    };
+
+    document.getElementById('clear-tanks').onclick = () => {
+      tanks = [];
+      save();
+      renderTanks();
+    };
+
+    function renderProducts() {
+      const list = document.getElementById('product-list');
+      list.innerHTML = '';
+      products.forEach((p) => {
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.innerHTML =
+          '<div class="grid two">' +
+          '<label>שם מוצר<input data-f="name" value="' + escapeAttr(p.name) + '" /></label>' +
+          '<label>זמן טפטוף (שעות)<input data-f="dripHours" type="number" min="0" step="0.25" value="' + escapeAttr(p.dripHours) + '" /></label>' +
+          '</div>' +
+          '<div class="row-actions"><button type="button" class="btn danger" data-a="del">מחק</button></div>';
+        el.querySelectorAll('[data-f]').forEach((input) => {
+          const apply = () => {
+            const key = input.getAttribute('data-f');
+            p[key] = key === 'dripHours' ? Number(input.value) : input.value;
+            save();
+            renderQuick();
+            renderTanks();
+          };
+          input.addEventListener('change', apply);
+          input.addEventListener('input', () => {
+            const key = input.getAttribute('data-f');
+            p[key] = key === 'dripHours' ? Number(input.value) : input.value;
+            save();
+          });
+        });
+        el.querySelector('[data-a="del"]').onclick = () => {
+          products = products.filter((x) => x.id !== p.id);
+          tanks = tanks.map((t) => (t.productId === p.id ? { ...t, productId: '' } : t));
+          save();
+          renderAll();
+        };
+        list.appendChild(el);
+      });
+    }
+
+    document.getElementById('add-product').onclick = () => {
+      products.push({ id: uid('p'), name: 'מוצר חדש', dripHours: 10 });
+      save();
+      renderAll();
+    };
+
+    function renderAll() {
+      renderProducts();
+      renderQuick();
+      renderTanks();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
