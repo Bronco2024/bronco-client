@@ -106,12 +106,14 @@ export const canSendAdminEmail = () => Boolean(getAdminEmail());
 
 export const buildPendingAdEmail = ({ adId, ad = {}, origin = "" } = {}) => {
   const title = getNotificationTitle(ad);
-  const adminPath = origin ? `${origin.replace(/\/$/, "")}/admin` : "/admin";
+  const base = origin ? `${origin.replace(/\/$/, "")}/admin` : "/admin";
   const isStore = ad.category === "חנות" || ad.listingKind === "store";
+  // Publishing only — never link to cart / buyer purchases.
+  const adminPath = isStore ? `${base}?tab=products` : `${base}?tab=ads`;
 
   const lines = isStore
     ? [
-        "התקבל מוצר חדש לחנות וממתין לאישור מנהל.",
+        "📝 פרסום — מוצר חדש בחנות ממתין לאישור מנהל.",
         "",
         `מוצר: ${title}`,
         `קטגוריה: חנות`,
@@ -119,10 +121,11 @@ export const buildPendingAdEmail = ({ adId, ad = {}, origin = "" } = {}) => {
         `מחיר: ${ad.price || "לא צוין"}`,
         `מזהה: ${adId || ""}`,
         "",
-        `לאישור המוצר: ${adminPath}`,
+        "לאישור הפרסום (אזור מנהל — לא עגלה):",
+        adminPath,
       ]
     : [
-        "התקבלה מודעה חדשה וממתינה לאישור מנהל.",
+        "📝 פרסום — מודעה חדשה ממתינה לאישור מנהל.",
         "",
         `כותרת: ${title}`,
         `קטגוריה: ${ad.category || "לא צוין"}`,
@@ -132,13 +135,14 @@ export const buildPendingAdEmail = ({ adId, ad = {}, origin = "" } = {}) => {
         `טלפון: ${ad.phoneNumber || "לא צוין"}`,
         `מזהה מודעה: ${adId || ""}`,
         "",
-        `לאישור המודעה: ${adminPath}`,
+        "לאישור הפרסום (אזור מנהל — לא עגלה):",
+        adminPath,
       ];
 
   return {
     subject: isStore
-      ? `${SITE_NAME}: מוצר בחנות ממתין לאישור — ${title}`
-      : `${SITE_NAME}: מודעה ממתינה לאישור — ${title}`,
+      ? `${SITE_NAME} [פרסום]: מוצר בחנות ממתין לאישור — ${title}`
+      : `${SITE_NAME} [פרסום]: מודעה ממתינה לאישור — ${title}`,
     message: lines.filter(Boolean).join("\n"),
   };
 };

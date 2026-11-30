@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faClipboardList,
@@ -42,6 +42,8 @@ const AllPurchases = () => {
   const [filter, setFilter] = useState("open");
   const [updatingId, setUpdatingId] = useState("");
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const focusOrderId = searchParams.get("orderId") || "";
 
   useEffect(() => {
     let cancelled = false;
@@ -73,15 +75,29 @@ const AllPurchases = () => {
     };
   }, [sortDirection]);
 
+  useEffect(() => {
+    if (!focusOrderId || loading) return undefined;
+    const match = purchases.find((purchase) => purchase.id === focusOrderId);
+    if (!match) return undefined;
+    // Show the focused order even if it is outside the default "open" filter.
+    setFilter("all");
+    const timer = setTimeout(() => {
+      const el = document.getElementById(`admin-order-${focusOrderId}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [focusOrderId, loading, purchases]);
+
   const visible = useMemo(() => {
     return purchases.filter((purchase) => {
+      if (focusOrderId && purchase.id === focusOrderId) return true;
       const status = purchase.status || PURCHASE_STATUS.PENDING;
       if (filter === "open") return isPurchaseInProgress(status);
       if (filter === "delivered") return status === PURCHASE_STATUS.DELIVERED;
       if (filter === "cancel") return status === PURCHASE_STATUS.CANCEL;
       return true;
     });
-  }, [purchases, filter]);
+  }, [purchases, filter, focusOrderId]);
 
   const openCount = useMemo(
     () =>
@@ -174,8 +190,14 @@ const AllPurchases = () => {
             const nextLabel = getNextPurchaseStatusLabel(status);
             const busy = updatingId === purchase.id;
 
+            const isFocused = focusOrderId && purchase.id === focusOrderId;
+
             return (
-              <li key={purchase.id} className="all-purchase-item">
+              <li
+                key={purchase.id}
+                id={`admin-order-${purchase.id}`}
+                className={`all-purchase-item${isFocused ? " is-focused" : ""}`}
+              >
                 <button
                   type="button"
                   className="all-purchase-main"

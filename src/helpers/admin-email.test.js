@@ -29,11 +29,13 @@ describe("Admin email alerts", () => {
       },
     });
 
+    expect(email.subject).toContain("[פרסום]");
     expect(email.subject).toContain("גור לברדור");
     expect(email.message).toContain("נצרת");
     expect(email.message).toContain("כלבים");
     expect(email.message).toContain("ad-123");
-    expect(email.message).toContain("https://petsandbones.web.app/admin");
+    expect(email.message).toContain("https://petsandbones.web.app/admin?tab=ads");
+    expect(email.message).not.toContain("/cart");
   });
 
   test("builds a store-product pending email without city/phone", () => {
@@ -49,9 +51,11 @@ describe("Admin email alerts", () => {
       },
     });
 
+    expect(email.subject).toContain("[פרסום]");
     expect(email.subject).toContain("מוצר בחנות");
     expect(email.message).toContain("קולר כתום");
     expect(email.message).toContain("רצועות וקולרים");
+    expect(email.message).toContain("/admin?tab=products");
     expect(email.message).not.toContain("עיר:");
     expect(email.message).not.toContain("טלפון:");
   });

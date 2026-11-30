@@ -13,7 +13,7 @@ import {
 import './Admin.css'
 import { db, storage } from '@/firebase';
 import { collection, getDocs, deleteDoc, doc, orderBy, query, updateDoc } from 'firebase/firestore';
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { getListingPath } from "@/helpers/listing-links";
 import Modal from '@components/utils/modal/Modal';
 import { ref, deleteObject, listAll } from "firebase/storage";
@@ -48,17 +48,35 @@ const SPONSOR_LABELS = {
 
 const Admin = () => {
     const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
     const [sponsors, setSponsors] = useState([]);
     const [isModalVisible, setIsModalVisible] = useState(false);
     const [adToDelete, setAdToDelete] = useState(null);
     const [isModalDeleteAdVisible, setIsModalDeleteAdVisible] = useState(false);
     const [sponsorToDelete, setSponsorToDelete] = useState(null);
     const [refresh, setRefresh] = useState(false);
-    const [activeTab, setActiveTab] = useState("products");
+    const tabFromUrl = searchParams.get("tab");
+    const [activeTab, setActiveTab] = useState(
+        ["products", "ads", "sponsors"].includes(tabFromUrl) ? tabFromUrl : "products"
+    );
     const [ads, setAds] = useState([])
     const [adStatusFilter, setAdStatusFilter] = useState("pending")
     const { notifications: adminNotifications } =
         useAdminNotifications(true);
+
+    useEffect(() => {
+        if (["products", "ads", "sponsors"].includes(tabFromUrl) && tabFromUrl !== activeTab) {
+            setActiveTab(tabFromUrl);
+            if (tabFromUrl === "ads") setAdStatusFilter("pending");
+        }
+    }, [tabFromUrl, activeTab]);
+
+    const selectTab = (tab) => {
+        setActiveTab(tab);
+        const next = new URLSearchParams(searchParams);
+        next.set("tab", tab);
+        setSearchParams(next, { replace: true });
+    };
 
     useEffect(() => {
         const fetchSponsors = async () => {
@@ -156,6 +174,15 @@ const Admin = () => {
                     !getOrphanAdminNotifications([notification], ads).length
             ),
         [adminNotifications, ads]
+    );
+
+    const orderNotifications = useMemo(
+        () => visibleNotifications.filter((n) => isStoreOrderNotification(n)),
+        [visibleNotifications]
+    );
+    const publishNotifications = useMemo(
+        () => visibleNotifications.filter((n) => !isStoreOrderNotification(n)),
+        [visibleNotifications]
     );
 
     const visibleNotificationCount = visibleNotifications.length;
@@ -296,7 +323,7 @@ const Admin = () => {
                         type="button"
                         className="account-primary-button"
                         onClick={() => {
-                            setActiveTab("products");
+                            selectTab("products");
                             navigate(`/publish_ad?category=${encodeURIComponent("חנות")}`);
                         }}
                     >
@@ -309,7 +336,7 @@ const Admin = () => {
                         onClick={() => navigate('/admin/all-purchases')}
                     >
                         <FontAwesomeIcon icon={faClipboardList} />
-                        הזמנות חנות
+                        טיפול הזמנות
                     </button>
                     {activeTab === "sponsors" && (
                         <button
@@ -327,11 +354,11 @@ const Admin = () => {
             <section className="account-stats" aria-label="סיכום ניהול">
                 <div>
                     <strong>{storeCount}</strong>
-                    <span>המוצרים שלי</span>
+                    <span>מוצרים בחנות</span>
                 </div>
                 <div>
                     <strong>{pendingCount}</strong>
-                    <span>ממתינות לאישור</span>
+                    <span>פרסום ממתין</span>
                 </div>
                 <div>
                     <strong>{marketplaceAds.length}</strong>
@@ -343,29 +370,58 @@ const Admin = () => {
                 </div>
             </section>
 
-            {visibleNotificationCount > 0 && (
-                <section className="admin-notifications-panel">
+            {orderNotifications.length > 0 && (
+                <section className="admin-notifications-panel admin-notifications-panel--orders">
                     <h2>
-                        <FontAwesomeIcon icon={faBell} />
-                        התראות חדשות ({visibleNotificationCount})
+                        <FontAwesomeIcon icon={faClipboardList} />
+                        טיפול הזמנות ({orderNotifications.length})
                     </h2>
-                    {visibleNotifications.map((notification) => {
-                        const isOrder = isStoreOrderNotification(notification);
-                        return (
+                    <p className="admin-notifications-hint">
+                        הזמנות חדשות מהחנות — לחיצה פותחת את ניהול ההזמנות (לא את העגלה).
+                    </p>
+                    {orderNotifications.map((notification) => (
                         <button
                             key={notification.id}
                             type="button"
                             className="admin-notification-item"
                             onClick={() => {
-                                if (isOrder) {
-                                    markOrderNotificationsRead(notification.orderId).catch(() => null);
-                                    navigate("/admin/all-purchases");
-                                    return;
-                                }
-                                setActiveTab("ads");
+                                markOrderNotificationsRead(notification.orderId).catch(() => null);
+                                navigate(
+                                    `/admin/all-purchases?orderId=${encodeURIComponent(
+                                        notification.orderId
+                                    )}`
+                                );
+                            }}
+                        >
+                            <strong>{notification.title}</strong>
+                            <span>{notification.category || "טיפול הזמנות"}</span>
+                            {notification.location && <span>{notification.location}</span>}
+                            <span className="admin-notification-cta">פתח לטיפול בהזמנה</span>
+                        </button>
+                    ))}
+                </section>
+            )}
+
+            {publishNotifications.length > 0 && (
+                <section className="admin-notifications-panel admin-notifications-panel--publish">
+                    <h2>
+                        <FontAwesomeIcon icon={faBell} />
+                        פרסום לאישור ({publishNotifications.length})
+                    </h2>
+                    <p className="admin-notifications-hint">
+                        מודעות ומוצרים שממתינים לאישור פרסום באתר.
+                    </p>
+                    {publishNotifications.map((notification) => (
+                        <button
+                            key={notification.id}
+                            type="button"
+                            className="admin-notification-item"
+                            onClick={() => {
+                                selectTab("ads");
                                 setAdStatusFilter("pending");
                                 const matchedAd = ads.find((ad) => ad.id === notification.adId);
                                 if (matchedAd) {
+                                    markAdNotificationsRead(notification.adId).catch(() => null);
                                     navigate(getListingPath(matchedAd), { state: { ad: matchedAd } });
                                     return;
                                 }
@@ -373,14 +429,11 @@ const Admin = () => {
                             }}
                         >
                             <strong>{notification.title}</strong>
-                            <span>{notification.category}</span>
+                            <span>{notification.category || "פרסום"}</span>
                             {notification.location && <span>{notification.location}</span>}
-                            <span className="admin-notification-cta">
-                                {isOrder ? "הזמנה חדשה · לניהול" : "ממתין לאישור"}
-                            </span>
+                            <span className="admin-notification-cta">לאישור פרסום</span>
                         </button>
-                        );
-                    })}
+                    ))}
                 </section>
             )}
 
@@ -389,7 +442,7 @@ const Admin = () => {
                     <button
                         type="button"
                         className={`admin-tab ${activeTab === "products" ? "active" : ""}`}
-                        onClick={() => setActiveTab("products")}
+                        onClick={() => selectTab("products")}
                     >
                         המוצרים שלי
                         {storeCount > 0 && (
@@ -399,15 +452,15 @@ const Admin = () => {
                     <button
                         type="button"
                         className={`admin-tab ${activeTab === "ads" ? "active" : ""}`}
-                        onClick={() => setActiveTab("ads")}
+                        onClick={() => selectTab("ads")}
                     >
-                        מודעות
+                        מודעות / פרסום
                         {pendingCount > 0 && <span className="admin-tab-badge">{pendingCount}</span>}
                     </button>
                     <button
                         type="button"
                         className={`admin-tab ${activeTab === "sponsors" ? "active" : ""}`}
-                        onClick={() => setActiveTab("sponsors")}
+                        onClick={() => selectTab("sponsors")}
                     >
                         ספונסורים
                     </button>

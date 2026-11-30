@@ -35,7 +35,12 @@ assert.strictEqual(buyer.to, "buyer@example.com");
 assert.ok(buyer.subject.includes("אישור הזמנה"));
 assert.ok(buyer.text.includes("מזון"));
 assert.strictEqual(admin.to, ADMIN_EMAIL);
+assert.ok(admin.subject.includes("[הזמנות]"));
 assert.ok(admin.subject.includes("הזמנה חדשה"));
 assert.ok(admin.text.includes("נצרת"));
+assert.ok(admin.text.includes("טיפול הזמנות"));
+assert.ok(admin.html.includes("לטיפול בהזמנה"));
+assert.ok(admin.html.includes("/admin/all-purchases?orderId=ord1"));
+assert.ok(!admin.text.includes("/cart"));
 
 console.log("deliver-order-emails helpers ok");
