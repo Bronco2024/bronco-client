@@ -24,6 +24,7 @@ import {
   notifyStoreOrderEmails,
 } from "@/helpers/store-payment-client";
 import { createStoreOrderNotification } from "@/helpers/admin-notifications";
+import { claimOrderNotify } from "@/helpers/order-notify-once";
 import { PURCHASE_JOURNEY_STEPS } from "@/helpers/purchase-status";
 import {
   loadLastStoreOrder,
@@ -87,88 +88,99 @@ const ThankYou = () => {
       dispatch(clearCart());
     };
 
-    const markReadySoon = (delayMs = 900) => {
+    const markReadySoon = (delayMs = 700) => {
+      if (readyTimer) clearTimeout(readyTimer);
       readyTimer = setTimeout(() => {
         if (!cancelled) setPhase("ready");
       }, delayMs);
     };
 
+    const buildOrderSnapshot = (overrides = {}) => ({
+      totalPrice:
+        overrides.totalPrice != null
+          ? overrides.totalPrice
+          : orderFromState.totalPrice,
+      totalQuantity: orderFromState.totalQuantity,
+      paymentMethod:
+        overrides.paymentMethod ||
+        orderFromState.paymentMethod ||
+        (isCodOrder
+          ? ORDER_PAYMENT_METHODS.COD
+          : ORDER_PAYMENT_METHODS.ONLINE),
+      paymentStatus: overrides.paymentStatus || "",
+      contactDetails: orderFromState.contactDetails || {
+        city: orderFromState.city || "",
+      },
+      email: orderFromState.email || currentUser?.email || "",
+      items: orderFromState.items || [],
+    });
+
+    const notifyOnceInBackground = (snapshot) => {
+      if (!orderId || !claimOrderNotify(orderId)) return;
+      // Never block the confirmation UI on SMTP / FormSubmit.
+      void Promise.allSettled([
+        notifyStoreOrderEmails(orderId, snapshot),
+        createStoreOrderNotification({ orderId, order: snapshot }),
+      ]);
+    };
+
     const run = async () => {
-      // Always show a short "we're processing" beat so the page never feels empty.
-      if (!orderId) {
-        markReadySoon(700);
-        return;
-      }
+      // Show confirmation quickly — do not wait on email providers.
+      markReadySoon(orderId ? 800 : 500);
 
-      if (paidQuery || orderFromState.paymentMethod === ORDER_PAYMENT_METHODS.ONLINE) {
-        try {
-          const status = await fetchStorePaymentStatus(orderId);
-          if (cancelled) return;
-          setPaymentStatus(status.paymentStatus || (paidQuery ? "paid" : "pending"));
-          if (status.totalPrice != null) setTotalPrice(status.totalPrice);
-          if (status.paymentStatus === "paid" || paidQuery) {
-            await finishPaid();
-            const paidOrder = {
-              totalPrice:
-                status.totalPrice != null ? status.totalPrice : totalPrice,
-              totalQuantity: orderFromState.totalQuantity,
-              paymentMethod: ORDER_PAYMENT_METHODS.ONLINE,
-              paymentStatus: "paid",
-              contactDetails: orderFromState.contactDetails || {
-                city: orderFromState.city || "",
-              },
-              email: orderFromState.email || currentUser?.email || "",
-              items: orderFromState.items || [],
-            };
-            await Promise.allSettled([
-              notifyStoreOrderEmails(orderId, paidOrder),
-              createStoreOrderNotification({
-                orderId,
-                order: paidOrder,
-              }),
-            ]);
+      if (!orderId) return;
+
+      try {
+        if (
+          paidQuery ||
+          orderFromState.paymentMethod === ORDER_PAYMENT_METHODS.ONLINE
+        ) {
+          try {
+            const status = await fetchStorePaymentStatus(orderId);
+            if (cancelled) return;
+            setPaymentStatus(
+              status.paymentStatus || (paidQuery ? "paid" : "pending")
+            );
+            if (status.totalPrice != null) setTotalPrice(status.totalPrice);
+            if (status.paymentStatus === "paid" || paidQuery) {
+              await finishPaid();
+              notifyOnceInBackground(
+                buildOrderSnapshot({
+                  totalPrice:
+                    status.totalPrice != null
+                      ? status.totalPrice
+                      : totalPrice,
+                  paymentMethod: ORDER_PAYMENT_METHODS.ONLINE,
+                  paymentStatus: "paid",
+                })
+              );
+            }
+          } catch (_error) {
+            if (!cancelled && paidQuery) {
+              setPaymentStatus("paid");
+              await finishPaid();
+              notifyOnceInBackground(
+                buildOrderSnapshot({
+                  paymentMethod: ORDER_PAYMENT_METHODS.ONLINE,
+                  paymentStatus: "paid",
+                })
+              );
+            }
           }
-        } catch (_error) {
-          if (!cancelled && paidQuery) {
-            setPaymentStatus("paid");
-            await finishPaid();
-            const paidOrder = {
-              totalPrice,
-              totalQuantity: orderFromState.totalQuantity,
-              paymentMethod: ORDER_PAYMENT_METHODS.ONLINE,
-              paymentStatus: "paid",
-              contactDetails: orderFromState.contactDetails || {
-                city: orderFromState.city || "",
-              },
-              email: orderFromState.email || currentUser?.email || "",
-              items: orderFromState.items || [],
-            };
-            await Promise.allSettled([
-              notifyStoreOrderEmails(orderId, paidOrder),
-              createStoreOrderNotification({ orderId, order: paidOrder }),
-            ]);
-          }
+        } else if (isCodOrder) {
+          await finishPaid();
+          notifyOnceInBackground(
+            buildOrderSnapshot({
+              paymentMethod: ORDER_PAYMENT_METHODS.COD,
+              paymentStatus: "cod",
+            })
+          );
         }
-      } else if (isCodOrder) {
-        await finishPaid();
-        const codOrder = {
-          totalPrice: orderFromState.totalPrice,
-          totalQuantity: orderFromState.totalQuantity,
-          paymentMethod: ORDER_PAYMENT_METHODS.COD,
-          paymentStatus: "cod",
-          contactDetails: orderFromState.contactDetails || {
-            city: orderFromState.city || "",
-          },
-          email: orderFromState.email || currentUser?.email || "",
-          items: orderFromState.items || [],
-        };
-        await Promise.allSettled([
-          notifyStoreOrderEmails(orderId, codOrder),
-          createStoreOrderNotification({ orderId, order: codOrder }),
-        ]);
+      } catch (_error) {
+        // Still reveal the confirmation screen — order already exists.
+      } finally {
+        if (!cancelled) markReadySoon(orderId ? 200 : 0);
       }
-
-      if (!cancelled) markReadySoon(orderId ? 1100 : 700);
     };
 
     run();
@@ -190,7 +202,6 @@ const ThankYou = () => {
     orderFromState.items,
     orderFromState.totalPrice,
     isCodOrder,
-    totalPrice,
   ]);
 
   const isPaid = paymentStatus === "paid" || paidQuery;
