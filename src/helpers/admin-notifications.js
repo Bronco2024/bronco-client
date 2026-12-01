@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   limit,
   orderBy,
@@ -93,7 +94,23 @@ export const createStoreOrderNotification = async ({ orderId, order = {} }) => {
     inbox = true;
   }
 
-  // Await both channels — fire-and-forget was aborted on thank-you navigation.
+  // Skip client email channels if SMTP or a prior client send already finished.
+  // Prevents duplicate admin/buyer mail when thank-you is refreshed.
+  let alreadyEmailed = false;
+  try {
+    const purchaseSnap = await getDoc(doc(db, "purchases", String(orderId)));
+    const purchase = purchaseSnap.exists() ? purchaseSnap.data() : null;
+    alreadyEmailed = Boolean(
+      purchase?.orderEmailsSentAt || purchase?.orderEmailsClientAt
+    );
+  } catch (_error) {
+    alreadyEmailed = false;
+  }
+
+  if (alreadyEmailed) {
+    return { inbox, adminSent: false, buyerSent: false, skipped: true };
+  }
+
   const [adminResult, buyerResult] = await Promise.allSettled([
     sendStoreOrderEmailToAdmin({ orderId, order }),
     sendBuyerOrderEmailClient({ orderId, order }),

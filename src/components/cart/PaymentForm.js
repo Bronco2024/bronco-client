@@ -25,11 +25,7 @@ import {
   createStoreOrder,
   ORDER_PAYMENT_METHODS,
 } from "@/helpers/store-orders";
-import {
-  notifyStoreOrderEmails,
-  startOnlineStorePayment,
-} from "@/helpers/store-payment-client";
-import { createStoreOrderNotification } from "@/helpers/admin-notifications";
+import { startOnlineStorePayment } from "@/helpers/store-payment-client";
 import { PET_LOCATIONS } from "@/data/pets";
 import CitySelect from "@/components/pets/CitySelect";
 import "./PaymentForm.css";
@@ -89,6 +85,7 @@ const PaymentForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting || orderHandedOff) return;
     setError("");
 
     if (!items.length) {
@@ -197,11 +194,8 @@ const PaymentForm = () => {
 
       clearGuestCart();
       dispatch(clearCart());
-      // Thank-you page also sends backup emails; keepalive covers navigation.
-      void Promise.allSettled([
-        createStoreOrderNotification({ orderId, order: payload }),
-        notifyStoreOrderEmails(orderId, payload),
-      ]);
+      // Emails + admin inbox are sent once from the thank-you page
+      // (claimOrderNotify) so refresh does not create duplicate alerts.
     } catch (err) {
       console.error("Error creating store order/payment:", err);
       if (createdOrderId) {
