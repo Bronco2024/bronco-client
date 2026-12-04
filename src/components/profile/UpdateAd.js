@@ -88,6 +88,7 @@ const UpdateAd = () => {
                 ...prev,
                 category: value,
                 service_animals: [],
+                store_animals: [],
             }));
             return;
         }
@@ -313,6 +314,14 @@ const UpdateAd = () => {
 
             if (publishingStore) {
                 dataToSubmit.title = String(formData.title || "").trim();
+                if (Array.isArray(formData.store_animals) && formData.store_animals.length) {
+                    dataToSubmit.store_animals = formData.store_animals;
+                } else {
+                    delete dataToSubmit.store_animals;
+                }
+                delete dataToSubmit.service_animals;
+            } else {
+                delete dataToSubmit.store_animals;
             }
 
             if (formData.forAdoption) {
@@ -737,6 +746,17 @@ const UpdateAd = () => {
                             onChange={handleChange}
                             placeholder="לדוגמה: קולר ניילון כתום"
                             required
+                        />
+                        <ServiceAnimalSelect
+                            label="לאיזו חיה המוצר מתאים?"
+                            emptyHint="אם לא תבחרו — המוצר יופיע תחת מוצרים כלליים."
+                            value={formData.store_animals || []}
+                            onChange={(animals) =>
+                                setFormData((prev) => ({
+                                    ...prev,
+                                    store_animals: animals,
+                                }))
+                            }
                         />
                     </div>
                 )}

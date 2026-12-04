@@ -66,7 +66,7 @@ export const DeletedAttributesAfterUpdateForm = (data) => {
             break;
 
         case 'חנות':
-            // Store products keep title + price; strip marketplace-only fields.
+            // Store products keep title + price + store_animals; strip marketplace-only fields.
             delete newData.age;
             delete newData.ageYears;
             delete newData.ageMonths;
@@ -83,6 +83,9 @@ export const DeletedAttributesAfterUpdateForm = (data) => {
             delete newData.phoneNumber;
             delete newData.location;
             delete newData.district;
+            if (!Array.isArray(newData.store_animals) || !newData.store_animals.length) {
+                delete newData.store_animals;
+            }
             break;
 
         default:

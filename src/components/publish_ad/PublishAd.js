@@ -76,6 +76,7 @@ const PublishAd = () => {
         photos: [],
         video: null,
         service_animals: [],
+        store_animals: [],
         title: '',
         price: '',
     });
@@ -109,6 +110,7 @@ const PublishAd = () => {
                 ...prev,
                 category: value,
                 service_animals: [],
+                store_animals: [],
             }));
             return;
         }
@@ -318,6 +320,12 @@ const PublishAd = () => {
 
             if (publishingStore) {
                 adData.title = String(formData.title || "").trim();
+                if (Array.isArray(formData.store_animals) && formData.store_animals.length) {
+                    adData.store_animals = formData.store_animals;
+                } else {
+                    delete adData.store_animals;
+                }
+                delete adData.service_animals;
                 delete adData.contact;
                 delete adData.phoneNumber;
                 delete adData.location;
@@ -325,8 +333,11 @@ const PublishAd = () => {
                 delete adData.seed_type;
                 delete adData.semen_type;
                 delete adData.seed_animal;
-            } else if (!isService) {
-                delete adData.title;
+            } else {
+                delete adData.store_animals;
+                if (!isService) {
+                    delete adData.title;
+                }
             }
 
             // Empty optional price → omit (Firestore rejects undefined; empty string is ok but nullish is cleaner)
@@ -775,6 +786,17 @@ const PublishAd = () => {
                             onChange={handleChange}
                             placeholder="לדוגמה: קולר ניילון כתום"
                             required
+                        />
+                        <ServiceAnimalSelect
+                            label="לאיזו חיה המוצר מתאים?"
+                            emptyHint="אם לא תבחרו — המוצר יופיע תחת מוצרים כלליים."
+                            value={formData.store_animals || []}
+                            onChange={(animals) =>
+                                setFormData((prev) => ({
+                                    ...prev,
+                                    store_animals: animals,
+                                }))
+                            }
                         />
                     </div>
                 )}

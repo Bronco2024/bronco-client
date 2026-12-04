@@ -1,7 +1,13 @@
 import { SERVICE_ANIMAL_NAMES } from "@/data/services-catalog";
 import "./ServiceAnimalSelect.css";
 
-const ServiceAnimalSelect = ({ value = [], onChange, suggestedAnimals = [] }) => {
+const ServiceAnimalSelect = ({
+  value = [],
+  onChange,
+  suggestedAnimals = [],
+  label = "לאילו חיות השירות מתאים?",
+  emptyHint = "אם לא תבחרו — השירות יוצג לכל סוגי החיות.",
+}) => {
   const options =
     suggestedAnimals.length > 0
       ? suggestedAnimals
@@ -17,7 +23,7 @@ const ServiceAnimalSelect = ({ value = [], onChange, suggestedAnimals = [] }) =>
 
   return (
     <div className="service-animal-select">
-      <p className="service-animal-select-label">לאילו חיות השירות מתאים?</p>
+      <p className="service-animal-select-label">{label}</p>
       <div className="service-animal-select-grid">
         {options.map((animal) => {
           const active = value.includes(animal);
@@ -34,11 +40,9 @@ const ServiceAnimalSelect = ({ value = [], onChange, suggestedAnimals = [] }) =>
           );
         })}
       </div>
-      {value.length === 0 && (
-        <p className="service-animal-select-hint">
-          אם לא תבחרו — השירות יוצג לכל סוגי החיות.
-        </p>
-      )}
+      {value.length === 0 && emptyHint ? (
+        <p className="service-animal-select-hint">{emptyHint}</p>
+      ) : null}
     </div>
   );
 };
