@@ -214,6 +214,13 @@ const Profile = () => {
                         <FontAwesomeIcon icon={faShoppingBag} />
                         ההזמנות שלי
                     </button>
+                    <button
+                        type="button"
+                        className="account-secondary-button"
+                        onClick={() => navigate('/my-pets')}
+                    >
+                        My Pets – חיוןתי
+                    </button>
                 </div>
             </section>
 

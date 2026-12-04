@@ -60,6 +60,10 @@ const PET_CATEGORY_ROUTES = [
 const OurProducts = lazy(() => import("./components/our_products/OurProducts"))
 const MyPurchases = lazy(() => import("./components/my_purchases/MyPurchases"))
 const PurchaseDetails = lazy(() => import("./components/my_purchases/PurchaseDetails"))
+const MyPets = lazy(() => import("./components/my_pets/MyPets"))
+const PetEditor = lazy(() => import("./components/my_pets/PetEditor"))
+const PetDetail = lazy(() => import("./components/my_pets/PetDetail"))
+const PetPublicCard = lazy(() => import("./components/my_pets/PetPublicCard"))
 const AllPurchases = lazy(() => import("./components/admin/AllPurchases"))
 const Cart = lazy(() => import("./components/cart/Cart"));
 const PaymentForm = lazy(() => import("./components/cart/PaymentForm"));
@@ -560,6 +564,69 @@ function App() {
                 <MyPurchases />
               </Layout>
             </ProtectedRoute>
+          </Suspense>
+        }
+      />
+
+      <Route
+        path="/my-pets"
+        element={
+          <Suspense fallback={<Loading />}>
+            <ProtectedRoute>
+              <Layout>
+                <MyPets />
+              </Layout>
+            </ProtectedRoute>
+          </Suspense>
+        }
+      />
+
+      <Route
+        path="/my-pets/new"
+        element={
+          <Suspense fallback={<Loading />}>
+            <ProtectedRoute>
+              <Layout>
+                <PetEditor />
+              </Layout>
+            </ProtectedRoute>
+          </Suspense>
+        }
+      />
+
+      <Route
+        path="/my-pets/:petId/edit"
+        element={
+          <Suspense fallback={<Loading />}>
+            <ProtectedRoute>
+              <Layout>
+                <PetEditor />
+              </Layout>
+            </ProtectedRoute>
+          </Suspense>
+        }
+      />
+
+      <Route
+        path="/my-pets/:petId"
+        element={
+          <Suspense fallback={<Loading />}>
+            <ProtectedRoute>
+              <Layout>
+                <PetDetail />
+              </Layout>
+            </ProtectedRoute>
+          </Suspense>
+        }
+      />
+
+      <Route
+        path="/pet-card/:shareId"
+        element={
+          <Suspense fallback={<Loading />}>
+            <Layout>
+              <PetPublicCard />
+            </Layout>
           </Suspense>
         }
       />

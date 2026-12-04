@@ -13,6 +13,7 @@ import {
     faChevronDown,
     faShoppingBag,
     faStore,
+    faPaw,
 } from '@fortawesome/free-solid-svg-icons';
 import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -330,6 +331,17 @@ const Header = () => {
                                     >
                                         ההזמנות שלי
                                         <FontAwesomeIcon icon={faShoppingBag} />
+                                    </button>
+
+                                    <button
+                                        className="dropdown-item"
+                                        onClick={() => {
+                                            closeMenus();
+                                            navigate('/my-pets');
+                                        }}
+                                    >
+                                        My Pets – חיוןתי
+                                        <FontAwesomeIcon icon={faPaw} />
                                     </button>
 
                                     {currentUser?.isAdmin && (
