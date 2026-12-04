@@ -10,6 +10,7 @@ import {
 } from "@/data/my-pets";
 import {
   createUserPet,
+  describePetsError,
   getUserPet,
   updateUserPet,
   uploadPetPhoto,
@@ -124,14 +125,22 @@ const PetEditor = () => {
       }
 
       if (photoFile) {
-        const url = await uploadPetPhoto(currentUser.uid, id, photoFile);
-        await updateUserPet(currentUser.uid, id, { photoUrl: url });
+        try {
+          const url = await uploadPetPhoto(currentUser.uid, id, photoFile);
+          await updateUserPet(currentUser.uid, id, { photoUrl: url });
+        } catch (photoError) {
+          console.warn("Pet photo upload failed", photoError);
+          // Profile is already saved — don't block the user on Storage rules.
+          setError(describePetsError(photoError));
+          navigate(`/my-pets/${id}`);
+          return;
+        }
       }
 
       navigate(`/my-pets/${id}`);
     } catch (err) {
       console.error(err);
-      setError("שמירת החיה נכשלה. נסו שוב.");
+      setError(describePetsError(err));
     } finally {
       setSaving(false);
     }
@@ -262,13 +271,15 @@ const PetEditor = () => {
             />
           </label>
           <label className="mypets-span-2">
-            תמונת פרופיל
+            תמונת פרופיל (גלריה או מצלמה)
             <input
               type="file"
               accept="image/*"
-              capture="environment"
               onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
             />
+            {photoFile ? (
+              <span className="mypets-card-meta">נבחר: {photoFile.name}</span>
+            ) : null}
           </label>
           <label className="mypets-span-2">
             הערות

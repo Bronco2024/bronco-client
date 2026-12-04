@@ -376,7 +376,6 @@ const PetDetail = () => {
                 <input
                   type="file"
                   accept="image/*"
-                  capture="environment"
                   hidden
                   disabled={scanBusy}
                   onChange={(e) => onScanFile(e.target.files?.[0])}
