@@ -263,7 +263,7 @@ const PetDetail = () => {
       <div className="mypets-page" dir="rtl">
         <div className="mypets-empty">
           <h2>{error || "לא נמצא"}</h2>
-          <Link to="/my-pets">חזרה לחיוןתי</Link>
+          <Link to="/my-pets">חזרה לחיותיי</Link>
         </div>
       </div>
     );

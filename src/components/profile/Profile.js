@@ -219,7 +219,7 @@ const Profile = () => {
                         className="account-secondary-button"
                         onClick={() => navigate('/my-pets')}
                     >
-                        My Pets – חיוןתי
+                        My Pets – חיותיי
                     </button>
                 </div>
             </section>
