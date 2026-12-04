@@ -1,0 +1,21 @@
+# Lahmaniya — standalone Netlify site (NOT Petzo).
+# In Netlify: create a separate site → Base directory = `lahmaniya`
+# Publish directory = `dist` (set below). Do not reuse petzo.co.il.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+  # Only rebuild this site when files under lahmaniya/ change.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- ."
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
