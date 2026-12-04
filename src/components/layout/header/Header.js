@@ -340,7 +340,7 @@ const Header = () => {
                                             navigate('/my-pets');
                                         }}
                                     >
-                                        My Pets – חיוןתי
+                                        My Pets – חיותיי
                                         <FontAwesomeIcon icon={faPaw} />
                                     </button>
 

@@ -23,7 +23,7 @@ const MyPets = () => {
   const [error, setError] = useState("");
 
   useSeo({
-    title: `My Pets – חיוןתי | ${SITE_NAME}`,
+    title: `My Pets – חיותיי | ${SITE_NAME}`,
     description: "קבצים דיגיטליים לחיות המחמד — חיסונים, תורים ומסמכים במקום אחד.",
   });
 
@@ -50,7 +50,7 @@ const MyPets = () => {
       setReminders(allReminders.sort((a, b) => a.daysLeft - b.daysLeft));
     } catch (err) {
       console.error(err);
-      setError("לא הצלחנו לטעון את חיוןתי. נסו שוב.");
+      setError("לא הצלחנו לטעון את חיותיי. נסו שוב.");
     } finally {
       setLoading(false);
     }
@@ -67,7 +67,7 @@ const MyPets = () => {
       <header className="mypets-hero">
         <div>
           <p className="mypets-kicker">My Pets</p>
-          <h1>חיוןתי</h1>
+          <h1>חיותיי</h1>
           <p>
             תיקייה דיגיטלית לכל חיה — פרופיל, חיסונים, תורים ומסמכים, עם תזכורות
             חכמות.
@@ -111,7 +111,7 @@ const MyPets = () => {
 
       {loading ? (
         <div className="mypets-empty">
-          <h2>טוען את חיוןתי…</h2>
+          <h2>טוען את חיותיי…</h2>
         </div>
       ) : error ? (
         <div className="mypets-empty">
