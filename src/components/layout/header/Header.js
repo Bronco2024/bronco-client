@@ -210,6 +210,14 @@ const Header = () => {
                         אימוץ
                     </NavLink>
                     <NavLink
+                        to="/lost-found"
+                        className={({ isActive }) =>
+                            `navbar-text-link ${isActive ? "active" : ""}`
+                        }
+                    >
+                        אבידות ומציאות
+                    </NavLink>
+                    <NavLink
                         to="/listings"
                         className={({ isActive }) =>
                             `navbar-text-link ${isActive ? "active" : ""}`
@@ -344,6 +352,17 @@ const Header = () => {
                                         <FontAwesomeIcon icon={faPaw} />
                                     </button>
 
+                                    <button
+                                        className="dropdown-item"
+                                        onClick={() => {
+                                            closeMenus();
+                                            navigate('/lost-found');
+                                        }}
+                                    >
+                                        אבידות ומציאות
+                                        <FontAwesomeIcon icon={faPaw} />
+                                    </button>
+
                                     {currentUser?.isAdmin && (
                                         <button
                                             className="dropdown-item"
@@ -399,6 +418,7 @@ const Header = () => {
                         <Link to="/listings" onClick={closeMenus}>כל המודעות</Link>
                         <Link to="/our-products" onClick={closeMenus}>חנות</Link>
                         <Link to="/adoption" onClick={closeMenus}>אימוץ</Link>
+                        <Link to="/lost-found" onClick={closeMenus}>אבידות ומציאות</Link>
                         <Link to="/favorites" onClick={closeMenus}>מועדפים</Link>
                         <Link to="/cart" onClick={closeMenus}>עגלה</Link>
                     </div>

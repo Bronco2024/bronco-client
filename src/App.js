@@ -64,6 +64,9 @@ const MyPets = lazy(() => import("./components/my_pets/MyPets"))
 const PetEditor = lazy(() => import("./components/my_pets/PetEditor"))
 const PetDetail = lazy(() => import("./components/my_pets/PetDetail"))
 const PetPublicCard = lazy(() => import("./components/my_pets/PetPublicCard"))
+const LostFoundHub = lazy(() => import("./components/lost_found/LostFoundHub"))
+const LostFoundForm = lazy(() => import("./components/lost_found/LostFoundForm"))
+const LostFoundDetail = lazy(() => import("./components/lost_found/LostFoundDetail"))
 const AllPurchases = lazy(() => import("./components/admin/AllPurchases"))
 const Cart = lazy(() => import("./components/cart/Cart"));
 const PaymentForm = lazy(() => import("./components/cart/PaymentForm"));
@@ -626,6 +629,41 @@ function App() {
           <Suspense fallback={<Loading />}>
             <Layout>
               <PetPublicCard />
+            </Layout>
+          </Suspense>
+        }
+      />
+
+      <Route
+        path="/lost-found"
+        element={
+          <Suspense fallback={<Loading />}>
+            <Layout>
+              <LostFoundHub />
+            </Layout>
+          </Suspense>
+        }
+      />
+
+      <Route
+        path="/lost-found/new"
+        element={
+          <Suspense fallback={<Loading />}>
+            <ProtectedRoute>
+              <Layout>
+                <LostFoundForm />
+              </Layout>
+            </ProtectedRoute>
+          </Suspense>
+        }
+      />
+
+      <Route
+        path="/lost-found/:id"
+        element={
+          <Suspense fallback={<Loading />}>
+            <Layout>
+              <LostFoundDetail />
             </Layout>
           </Suspense>
         }

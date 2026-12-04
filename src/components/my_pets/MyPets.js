@@ -82,6 +82,13 @@ const MyPets = () => {
             <FontAwesomeIcon icon={faPlus} />
             הוסף חיה
           </button>
+          <button
+            type="button"
+            className="mypets-btn-secondary"
+            onClick={() => navigate("/lost-found")}
+          >
+            אבידות ומציאות
+          </button>
         </div>
       </header>
 
@@ -172,6 +179,19 @@ const MyPets = () => {
                       onClick={() => navigate(`/my-pets/${pet.id}/edit`)}
                     >
                       עריכה
+                    </button>
+                    <button
+                      type="button"
+                      className="mypets-btn-secondary"
+                      onClick={() =>
+                        navigate(
+                          `/lost-found/new?kind=lost&petId=${encodeURIComponent(
+                            pet.id
+                          )}`
+                        )
+                      }
+                    >
+                      דיווח אבידה
                     </button>
                   </div>
                 </div>

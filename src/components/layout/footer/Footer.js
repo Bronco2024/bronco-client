@@ -61,6 +61,7 @@ const Footer = () => {
                     <div className="footer-links">
                         <Link to="/about-us" className="about-link">אודותינו</Link>
                         <Link to="/adoption" className="about-link">אימוץ</Link>
+                        <Link to="/lost-found" className="about-link">אבידות ומציאות</Link>
                         <Link to="/regulations" className="about-link">תקנון</Link>
                         <Link to="/privacy-policy" className="about-link">מדיניות פרטיות</Link>
                     </div>
