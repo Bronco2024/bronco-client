@@ -1,0 +1,490 @@
+.mypets-page {
+  --mp-navy: #0f2b45;
+  --mp-orange: #ff861c;
+  --mp-sand: #f4f7fa;
+  --mp-line: #d9e2ea;
+  --mp-muted: #5d7388;
+  width: var(--container);
+  margin: 0 auto;
+  padding: 28px 0 72px;
+  color: var(--mp-navy);
+}
+
+.mypets-hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: flex-end;
+  margin-bottom: 22px;
+}
+
+.mypets-hero h1 {
+  margin: 6px 0;
+  font-family: var(--font-display, Rubik, Heebo, sans-serif);
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+}
+
+.mypets-hero p {
+  margin: 0;
+  color: var(--mp-muted);
+  max-width: 36rem;
+}
+
+.mypets-kicker {
+  margin: 0;
+  color: var(--mp-orange);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+}
+
+.mypets-reminders {
+  margin-bottom: 20px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid #f0d2a5;
+  background: linear-gradient(180deg, #fff8ef 0%, #fff 100%);
+}
+
+.mypets-reminders h2 {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+}
+
+.mypets-reminders ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mypets-reminders li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.mypets-reminders a {
+  color: var(--mp-navy);
+  font-weight: 700;
+}
+
+.mypets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.mypets-card {
+  border: 1px solid var(--mp-line);
+  border-radius: 18px;
+  background: #fff;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  box-shadow: var(--shadow-sm, 0 8px 24px rgba(15, 43, 69, 0.06));
+}
+
+.mypets-card-media {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: var(--mp-sand);
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+}
+
+.mypets-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mypets-card-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.mypets-card-body h2 {
+  margin: 0;
+  font-family: var(--font-display, Rubik, Heebo, sans-serif);
+  font-size: 1.2rem;
+}
+
+.mypets-card-meta {
+  margin: 0;
+  color: var(--mp-muted);
+  font-size: 0.9rem;
+}
+
+.mypets-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mypets-btn,
+.mypets-btn-secondary,
+.mypets-btn-danger {
+  border: 0;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.mypets-btn {
+  background: var(--mp-orange);
+  color: #fff;
+}
+
+.mypets-btn-secondary {
+  background: #fff;
+  border: 1px solid var(--mp-line);
+  color: var(--mp-navy);
+}
+
+.mypets-btn-danger {
+  background: #fff5f5;
+  color: #b42318;
+  border: 1px solid #f3c4c0;
+}
+
+.mypets-empty {
+  text-align: center;
+  padding: 56px 20px;
+  border: 1px dashed var(--mp-line);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.mypets-empty h2 {
+  margin: 0 0 8px;
+}
+
+.mypets-empty p {
+  margin: 0 0 16px;
+  color: var(--mp-muted);
+}
+
+.mypets-detail-top {
+  display: flex;
+  gap: 18px;
+  align-items: stretch;
+  margin-bottom: 18px;
+}
+
+.mypets-detail-photo {
+  width: min(220px, 38vw);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--mp-sand);
+  flex-shrink: 0;
+}
+
+.mypets-detail-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-height: 220px;
+  display: block;
+}
+
+.mypets-detail-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.mypets-detail-copy h1 {
+  margin: 4px 0 8px;
+  font-family: var(--font-display, Rubik, Heebo, sans-serif);
+  font-size: clamp(1.7rem, 3vw, 2.2rem);
+}
+
+.mypets-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.mypets-tab {
+  border: 1px solid var(--mp-line);
+  background: #fff;
+  border-radius: 999px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-weight: 700;
+  color: var(--mp-navy);
+  cursor: pointer;
+}
+
+.mypets-tab.is-active {
+  background: var(--mp-navy);
+  border-color: var(--mp-navy);
+  color: #fff;
+}
+
+.mypets-panel {
+  background: #fff;
+  border: 1px solid var(--mp-line);
+  border-radius: 18px;
+  padding: 18px;
+}
+
+.mypets-panel h2 {
+  margin: 0 0 12px;
+  font-size: 1.2rem;
+}
+
+.mypets-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mypets-form-grid label,
+.mypets-stack label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.mypets-form-grid input,
+.mypets-form-grid select,
+.mypets-form-grid textarea,
+.mypets-stack input,
+.mypets-stack select,
+.mypets-stack textarea {
+  min-height: 44px;
+  border: 1px solid var(--mp-line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+}
+
+.mypets-form-grid textarea,
+.mypets-stack textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.mypets-span-2 {
+  grid-column: 1 / -1;
+}
+
+.mypets-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mypets-list-item {
+  border: 1px solid var(--mp-line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: #fbfcfd;
+}
+
+.mypets-list-item header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.mypets-list-item h3 {
+  margin: 0 0 4px;
+  font-size: 1.02rem;
+}
+
+.mypets-list-item p {
+  margin: 0;
+  color: var(--mp-muted);
+  font-size: 0.9rem;
+}
+
+.mypets-weight-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 140px;
+  margin: 12px 0 18px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--mp-sand);
+}
+
+.mypets-weight-bar {
+  flex: 1;
+  min-width: 18px;
+  background: linear-gradient(180deg, #ff861c 0%, #ffb066 100%);
+  border-radius: 8px 8px 4px 4px;
+  position: relative;
+}
+
+.mypets-weight-bar span {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + 4px);
+  text-align: center;
+  font-size: 0.7rem;
+  color: var(--mp-muted);
+}
+
+.mypets-scan-box {
+  border: 1px dashed rgba(255, 134, 28, 0.55);
+  border-radius: 16px;
+  padding: 16px;
+  background: #fffaf4;
+  margin-bottom: 14px;
+}
+
+.mypets-scan-box h3 {
+  margin: 0 0 8px;
+}
+
+.mypets-scan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mypets-review-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--mp-line);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  background: #fff;
+}
+
+.mypets-review-row.is-warn {
+  border-color: #f0d2a5;
+  background: #fffaf2;
+}
+
+.mypets-checkboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.mypets-checkboxes label {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.mypets-share-link {
+  word-break: break-all;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--mp-sand);
+  font-size: 0.9rem;
+}
+
+.mypets-public {
+  min-height: 70vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px;
+  background:
+    radial-gradient(circle at top left, rgba(255, 134, 28, 0.12), transparent 40%),
+    linear-gradient(180deg, #f7fafc 0%, #eef3f7 100%);
+}
+
+.mypets-public-card {
+  width: min(440px, 100%);
+  background: #fff;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid var(--mp-line);
+  box-shadow: 0 18px 40px rgba(15, 43, 69, 0.12);
+}
+
+.mypets-public-card img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+  background: var(--mp-sand);
+}
+
+.mypets-public-body {
+  padding: 20px;
+}
+
+.mypets-public-body h1 {
+  margin: 0 0 6px;
+  font-family: var(--font-display, Rubik, Heebo, sans-serif);
+}
+
+.mypets-public-body dl {
+  margin: 14px 0 0;
+  display: grid;
+  gap: 8px;
+}
+
+.mypets-public-body dt {
+  font-size: 0.75rem;
+  color: var(--mp-muted);
+  font-weight: 700;
+}
+
+.mypets-public-body dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .mypets-hero,
+  .mypets-detail-top,
+  .mypets-form-grid,
+  .mypets-review-row {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mypets-detail-photo {
+    width: 100%;
+  }
+
+  .mypets-hero-actions,
+  .mypets-card-actions {
+    width: 100%;
+  }
+
+  .mypets-btn,
+  .mypets-btn-secondary {
+    width: 100%;
+  }
+}
