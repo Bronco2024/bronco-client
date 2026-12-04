@@ -305,6 +305,17 @@ const PetDetail = () => {
             <button
               type="button"
               className="mypets-btn-secondary"
+              onClick={() =>
+                navigate(
+                  `/lost-found/new?kind=lost&petId=${encodeURIComponent(petId)}`
+                )
+              }
+            >
+              דיווח אבידה
+            </button>
+            <button
+              type="button"
+              className="mypets-btn-secondary"
               onClick={() => navigate("/my-pets")}
             >
               כל החיות
