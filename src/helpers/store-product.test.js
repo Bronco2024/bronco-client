@@ -1,6 +1,8 @@
 import {
+  getStoreAnimals,
   getStoreListingAvailableUntil,
   getStoreProductTitle,
+  groupStoreProductsByAnimal,
   isStoreCategory,
   isStoreListing,
   STORE_LISTING_DURATION_MONTHS,
@@ -28,5 +30,33 @@ describe("store-product helpers", () => {
   test("prefers product title", () => {
     expect(getStoreProductTitle({ title: "קולר כתום" })).toBe("קולר כתום");
     expect(getStoreProductTitle({ category: "חנות" })).toBe("מוצר בחנות");
+  });
+
+  test("resolves store animals from field or accessory hint", () => {
+    expect(getStoreAnimals({ store_animals: ["כלבים", "חתולים"] })).toEqual([
+      "כלבים",
+      "חתולים",
+    ]);
+    expect(getStoreAnimals({ accessory: "אקווריום ואביזרים" })).toEqual([
+      "דגים",
+    ]);
+    expect(getStoreAnimals({ title: "צעצוע" })).toEqual([]);
+  });
+
+  test("groups products into animal sections with images", () => {
+    const sections = groupStoreProductsByAnimal([
+      { id: "1", store_animals: ["כלבים"], title: "קולר" },
+      { id: "2", accessory: "אקווריום ואביזרים", title: "משאבה" },
+      { id: "3", title: "חטיף כללי" },
+    ]);
+    expect(sections.map((s) => s.slug)).toEqual([
+      "dogs",
+      "fish",
+      "general",
+    ]);
+    expect(sections[0].image).toBe("/dogs.jpg");
+    expect(sections[0].products).toHaveLength(1);
+    expect(sections[1].products[0].id).toBe("2");
+    expect(sections[2].products[0].id).toBe("3");
   });
 });

@@ -1,14 +1,10 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   collection,
   query,
   orderBy,
   limit,
-  startAfter,
   getDocs,
-  getCountFromServer,
-  limitToLast,
-  endBefore,
   where,
 } from "firebase/firestore";
 import { Link, useNavigate } from "react-router-dom";
@@ -25,7 +21,6 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { db } from "@/firebase";
 import { mapApprovedAdsFromSnapshot } from "@/helpers/ad-approval";
-import { ADS_PER_PAGE } from "@components/utils/constants/Constants";
 import { IsDateNowGreaterThanAdDate } from "@components/utils/constants/Functions";
 import { getListingPath } from "@/helpers/listing-links";
 import { toCartProduct } from "@/helpers/cart-helpers";
@@ -40,11 +35,14 @@ import {
 } from "@/redux/cartSlice";
 import { useAuth } from "@/context/AuthProvider";
 import ListingCardMedia from "@/components/pets/ListingCardMedia";
-import Paganation from "@components/utils/paganation/Paganation";
 import useSeo from "@/hooks/useSeo";
 import { SITE_NAME, SITE_URL } from "@/data/site-config";
 import { STORE_CATEGORY } from "@/data/pets";
+import { groupStoreProductsByAnimal } from "@/helpers/store-product";
 import "./OurProducts.css";
+
+/** Store inventory is usually small — load enough for animal sections. */
+const STORE_FETCH_LIMIT = 120;
 
 const formatPrice = (price) => {
   if (price === undefined || price === null || price === "") return "";
@@ -68,41 +66,18 @@ const OurProducts = () => {
   const { currentUser } = useAuth();
 
   const [adList, setAdList] = useState([]);
-  const [totalAds, setTotalAds] = useState(0);
-  const [page, setPage] = useState(1);
-  const [afterThis, setAfterThis] = useState(null);
-  const [beforeThis, setBeforeThis] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
   const categoryFilter = "חנות";
-  const TOTAL_PAGES = Math.ceil(totalAds / ADS_PER_PAGE) || 1;
 
   useSeo({
     title: `חנות | ${SITE_NAME}`,
     description:
-      "חנות Petzo — מוצרים לחיות מחמד, תשלום באתר ומשלוח עד הבית.",
+      "חנות Petzo — מוצרים לפי סוג חיה, תשלום באתר ומשלוח עד הבית.",
     url: `${SITE_URL}${STORE_CATEGORY.path}`,
   });
-
-  const getTotalCount = useCallback(async () => {
-    const collectionRef = collection(db, "ads");
-    // Prefer approved-only count when the composite index exists; fall back to category count.
-    try {
-      const approvedQuery = query(
-        collectionRef,
-        where("category", "==", categoryFilter),
-        where("status", "==", "approved")
-      );
-      const aggregateQuerySnapshot = await getCountFromServer(approvedQuery);
-      setTotalAds(aggregateQuerySnapshot.data().count);
-    } catch (_error) {
-      const q = query(collectionRef, where("category", "==", categoryFilter));
-      const aggregateQuerySnapshot = await getCountFromServer(q);
-      setTotalAds(aggregateQuerySnapshot.data().count);
-    }
-  }, [categoryFilter]);
 
   const fetchAds = useCallback(async () => {
     setLoading(true);
@@ -113,7 +88,7 @@ const OurProducts = () => {
         collectionRef,
         where("category", "==", categoryFilter),
         orderBy("createdAt", "desc"),
-        limit(ADS_PER_PAGE)
+        limit(STORE_FETCH_LIMIT)
       );
       return getDocs(q);
     };
@@ -123,16 +98,12 @@ const OurProducts = () => {
       try {
         querySnapshot = await runQuery();
       } catch (firstError) {
-        // Mobile WebChannel blips — one retry before showing an empty shelf.
         console.warn("Store products fetch failed, retrying", firstError);
         await new Promise((resolve) => setTimeout(resolve, 600));
         querySnapshot = await runQuery();
       }
       const items = mapApprovedAdsFromSnapshot(querySnapshot);
       setAdList(items);
-      setAfterThis(querySnapshot.docs[querySnapshot.docs.length - 1] || null);
-      setBeforeThis(null);
-      setPage(1);
     } catch (error) {
       console.error("Store products fetch failed", error);
       setAdList([]);
@@ -144,44 +115,7 @@ const OurProducts = () => {
 
   useEffect(() => {
     fetchAds();
-    getTotalCount();
-  }, [fetchAds, getTotalCount]);
-
-  const handleNextPage = async () => {
-    if (!afterThis) return;
-    const collectionRef = collection(db, "ads");
-    const q = query(
-      collectionRef,
-      where("category", "==", categoryFilter),
-      orderBy("createdAt", "desc"),
-      startAfter(afterThis),
-      limit(ADS_PER_PAGE)
-    );
-    const querySnapshot = await getDocs(q);
-    const items = mapApprovedAdsFromSnapshot(querySnapshot);
-    setAdList(items);
-    setAfterThis(querySnapshot.docs[querySnapshot.docs.length - 1] || null);
-    setBeforeThis(querySnapshot.docs[0] || null);
-    setPage((prev) => prev + 1);
-  };
-
-  const handlePrevPage = async () => {
-    if (!beforeThis) return;
-    const collectionRef = collection(db, "ads");
-    const q = query(
-      collectionRef,
-      where("category", "==", categoryFilter),
-      orderBy("createdAt", "desc"),
-      limitToLast(ADS_PER_PAGE),
-      endBefore(beforeThis)
-    );
-    const querySnapshot = await getDocs(q);
-    const items = mapApprovedAdsFromSnapshot(querySnapshot);
-    setAdList(items);
-    setAfterThis(querySnapshot.docs[querySnapshot.docs.length - 1] || null);
-    setBeforeThis(querySnapshot.docs[0] || null);
-    setPage((prev) => Math.max(1, prev - 1));
-  };
+  }, [fetchAds]);
 
   const persistCart = async (nextItems) => {
     saveGuestCart(nextItems);
@@ -256,10 +190,93 @@ const OurProducts = () => {
     }
   };
 
-  // Store inventory should stay visible; only hide clearly expired rows.
-  const visibleAds = adList.filter(
-    (ad) => !IsDateNowGreaterThanAdDate(ad.availableUntil)
+  const visibleAds = useMemo(
+    () =>
+      adList.filter((ad) => !IsDateNowGreaterThanAdDate(ad.availableUntil)),
+    [adList]
   );
+
+  const animalSections = useMemo(
+    () => groupStoreProductsByAnimal(visibleAds),
+    [visibleAds]
+  );
+
+  const renderProductCard = (ad, index) => {
+    const inCart = cart.find((item) => item.id === ad.id);
+    const busy = busyId === ad.id;
+    return (
+      <article
+        key={ad.id}
+        className="store-card"
+        style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
+      >
+        <button
+          type="button"
+          className="store-card-media"
+          onClick={() => navigate(getListingPath(ad), { state: { ad } })}
+        >
+          <ListingCardMedia
+            src={ad.photos?.[0] || ad.image}
+            alt={getProductTitle(ad)}
+          />
+        </button>
+        <div className="store-card-body">
+          {ad.accessory && <p className="store-card-meta">{ad.accessory}</p>}
+          <button
+            type="button"
+            className="store-card-title"
+            onClick={() => navigate(getListingPath(ad), { state: { ad } })}
+          >
+            {getProductTitle(ad)}
+          </button>
+          <p className="store-card-price">{formatPrice(ad.price)}</p>
+
+          {inCart ? (
+            <div className="store-qty">
+              <div className="store-qty-controls">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleDecrease(ad)}
+                  aria-label="הפחת כמות"
+                >
+                  <FontAwesomeIcon icon={faMinus} />
+                </button>
+                <span>{inCart.quantity}</span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleIncrease(ad)}
+                  aria-label="הוסף כמות"
+                >
+                  <FontAwesomeIcon icon={faPlus} />
+                </button>
+              </div>
+              <button
+                type="button"
+                className="store-remove"
+                disabled={busy}
+                onClick={() => handleRemove(ad)}
+              >
+                <FontAwesomeIcon icon={faTrash} />
+                הסר
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="store-add"
+              disabled={busy}
+              onClick={() => handleAddToCart(ad)}
+            >
+              <FontAwesomeIcon icon={faCartPlus} />
+              הוסף לעגלה
+            </button>
+          )}
+        </div>
+      </article>
+    );
+  };
 
   return (
     <div className="store-page" dir="rtl">
@@ -286,16 +303,16 @@ const OurProducts = () => {
 
           <h1 id="store-hero-title">
             החנות
-            <span>שחיית המחמד שלכם תאהב</span>
+            <span>לפי סוג החיה שלכם</span>
           </h1>
 
           <p className="store-hero-lead">
-            מוצרים נבחרים, תשלום באתר, משלוח עד הבית.
+            בחרו חיה — וגלו מוצרים שמתאימים בדיוק לה, עם משלוח עד הבית.
           </p>
 
           <div className="store-hero-cta">
-            <a className="store-hero-primary" href="#store-catalog">
-              לכל המוצרים
+            <a className="store-hero-primary" href="#store-animals">
+              לקטגוריות החיות
             </a>
             <Link className="store-hero-cart" to="/cart">
               <FontAwesomeIcon icon={faShoppingBag} />
@@ -319,8 +336,8 @@ const OurProducts = () => {
       <section className="store-catalog" id="store-catalog">
         <div className="store-catalog-head">
           <div>
-            <p className="store-catalog-kicker">הקולקציה</p>
-            <h2>מוצרים בחנות</h2>
+            <p className="store-catalog-kicker">החנות לפי חיה</p>
+            <h2>בחרו את העולם שלהם</h2>
           </div>
           {cartQuantity > 0 && (
             <Link to="/cart" className="store-catalog-cart">
@@ -351,101 +368,61 @@ const OurProducts = () => {
             <Link to="/">חזרה לדף הבית</Link>
           </div>
         ) : (
-          <div className="store-grid">
-            {visibleAds.map((ad, index) => {
-              const inCart = cart.find((item) => item.id === ad.id);
-              const busy = busyId === ad.id;
-              return (
-                <article
-                  key={ad.id}
-                  className="store-card"
-                  style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
+          <>
+            <nav
+              className="store-animal-nav"
+              id="store-animals"
+              aria-label="קטגוריות חיות בחנות"
+            >
+              {animalSections.map((section) => (
+                <a
+                  key={section.slug}
+                  className="store-animal-chip"
+                  href={`#store-animal-${section.slug}`}
                 >
-                  <button
-                    type="button"
-                    className="store-card-media"
-                    onClick={() =>
-                      navigate(getListingPath(ad), { state: { ad } })
-                    }
-                  >
-                    <ListingCardMedia
-                      src={ad.photos?.[0] || ad.image}
-                      alt={getProductTitle(ad)}
-                    />
-                  </button>
-                  <div className="store-card-body">
-                    {ad.accessory && (
-                      <p className="store-card-meta">{ad.accessory}</p>
-                    )}
-                    <button
-                      type="button"
-                      className="store-card-title"
-                      onClick={() =>
-                        navigate(getListingPath(ad), { state: { ad } })
-                      }
-                    >
-                      {getProductTitle(ad)}
-                    </button>
-                    <p className="store-card-price">{formatPrice(ad.price)}</p>
+                  <span
+                    className="store-animal-chip-photo"
+                    style={{ backgroundImage: `url(${section.image})` }}
+                    aria-hidden="true"
+                  />
+                  <span className="store-animal-chip-text">
+                    <strong>{section.name}</strong>
+                    <em>{section.products.length} מוצרים</em>
+                  </span>
+                </a>
+              ))}
+            </nav>
 
-                    {inCart ? (
-                      <div className="store-qty">
-                        <div className="store-qty-controls">
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => handleDecrease(ad)}
-                            aria-label="הפחת כמות"
-                          >
-                            <FontAwesomeIcon icon={faMinus} />
-                          </button>
-                          <span>{inCart.quantity}</span>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => handleIncrease(ad)}
-                            aria-label="הוסף כמות"
-                          >
-                            <FontAwesomeIcon icon={faPlus} />
-                          </button>
-                        </div>
-                        <button
-                          type="button"
-                          className="store-remove"
-                          disabled={busy}
-                          onClick={() => handleRemove(ad)}
-                        >
-                          <FontAwesomeIcon icon={faTrash} />
-                          הסר
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        className="store-add"
-                        disabled={busy}
-                        onClick={() => handleAddToCart(ad)}
-                      >
-                        <FontAwesomeIcon icon={faCartPlus} />
-                        הוסף לעגלה
-                      </button>
+            <div className="store-animal-sections">
+              {animalSections.map((section) => (
+                <section
+                  key={section.slug}
+                  className="store-animal-section"
+                  id={`store-animal-${section.slug}`}
+                  aria-labelledby={`store-animal-title-${section.slug}`}
+                >
+                  <header
+                    className="store-animal-banner"
+                    style={{ backgroundImage: `url(${section.image})` }}
+                  >
+                    <div className="store-animal-banner-veil" aria-hidden="true" />
+                    <div className="store-animal-banner-copy">
+                      <p className="store-animal-banner-kicker">מדף ל</p>
+                      <h3 id={`store-animal-title-${section.slug}`}>
+                        {section.name}
+                      </h3>
+                      {section.subtitle ? <p>{section.subtitle}</p> : null}
+                    </div>
+                  </header>
+                  <div className="store-grid">
+                    {section.products.map((ad, index) =>
+                      renderProductCard(ad, index)
                     )}
                   </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-
-        {visibleAds.length > 0 && (
-          <Paganation
-            handleNextPage={handleNextPage}
-            handlePrevPage={handlePrevPage}
-            page={page}
-            adList={visibleAds}
-            afterThis={afterThis}
-            TOTAL_PAGES={TOTAL_PAGES}
-          />
+                </section>
+              ))}
+            </div>
+          </>
         )}
       </section>
     </div>
