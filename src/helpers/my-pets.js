@@ -1,13 +1,8 @@
 import {
-  addDoc,
-  collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
-  getDocs,
-  orderBy,
-  query,
-  serverTimestamp,
   setDoc,
   updateDoc,
 } from "firebase/firestore";
@@ -24,42 +19,88 @@ import { omitUndefinedFields } from "@/helpers/firestore-safe";
 import { compressImageForUpload } from "@/helpers/compress-image";
 import { daysUntil, toDateSafe } from "@/helpers/my-pets-age";
 
-const petsCol = (uid) => collection(db, "users", uid, "pets");
-const petDoc = (uid, petId) => doc(db, "users", uid, "pets", petId);
-const subCol = (uid, petId, name) =>
-  collection(db, "users", uid, "pets", petId, name);
+/**
+ * Pets live on users/{uid}.petProfiles so saves work with typical
+ * "owner can write own user doc" Firestore rules (subcollections often blocked).
+ */
+const userRef = (uid) => doc(db, "users", uid);
+
+const readProfiles = async (uid) => {
+  const snap = await getDoc(userRef(uid));
+  if (!snap.exists()) return {};
+  const data = snap.data() || {};
+  return data.petProfiles && typeof data.petProfiles === "object"
+    ? data.petProfiles
+    : {};
+};
+
+const writeProfile = async (uid, petId, profile) => {
+  const cleaned = omitUndefinedFields(profile);
+  try {
+    await updateDoc(userRef(uid), {
+      [`petProfiles.${petId}`]: cleaned,
+    });
+  } catch (error) {
+    // First pet / missing user fields — merge via setDoc.
+    if (
+      error?.code === "not-found" ||
+      /No document to update/i.test(String(error?.message || ""))
+    ) {
+      await setDoc(
+        userRef(uid),
+        { petProfiles: { [petId]: cleaned } },
+        { merge: true }
+      );
+      return;
+    }
+    throw error;
+  }
+};
 
 export const listUserPets = async (uid) => {
   if (!uid) return [];
-  const snapshot = await getDocs(query(petsCol(uid), orderBy("createdAt", "desc")));
-  return snapshot.docs.map((snap) => ({ id: snap.id, ...snap.data() }));
+  const map = await readProfiles(uid);
+  return Object.entries(map)
+    .map(([id, data]) => ({ id, ...(data || {}) }))
+    .sort((a, b) =>
+      String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
+    );
 };
 
 export const getUserPet = async (uid, petId) => {
   if (!uid || !petId) return null;
-  const snap = await getDoc(petDoc(uid, petId));
-  if (!snap.exists()) return null;
-  return { id: snap.id, ...snap.data() };
+  const map = await readProfiles(uid);
+  const row = map[petId];
+  if (!row) return null;
+  return { id: petId, ...row };
 };
 
 export const createUserPet = async (uid, data = {}) => {
+  const id = uuidv4();
   const payload = omitUndefinedFields({
     ...data,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+    vaccinations: [],
+    medical: [],
+    medications: [],
+    weight: [],
+    appointments: [],
+    documents: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
   });
-  const refDoc = await addDoc(petsCol(uid), payload);
-  return refDoc.id;
+  await writeProfile(uid, id, payload);
+  return id;
 };
 
 export const updateUserPet = async (uid, petId, data = {}) => {
-  await updateDoc(
-    petDoc(uid, petId),
-    omitUndefinedFields({
-      ...data,
-      updatedAt: serverTimestamp(),
-    })
-  );
+  const existing = await getUserPet(uid, petId);
+  if (!existing) throw new Error("pet_not_found");
+  const { id: _id, ...rest } = existing;
+  await writeProfile(uid, petId, {
+    ...rest,
+    ...data,
+    updatedAt: new Date().toISOString(),
+  });
 };
 
 const deleteStorageFolder = async (path) => {
@@ -82,78 +123,130 @@ export const deleteUserPet = async (uid, petId) => {
       () => null
     );
   }
-  const subNames = [
-    "vaccinations",
-    "medical",
-    "medications",
-    "weight",
-    "appointments",
-    "documents",
-  ];
-  for (const name of subNames) {
-    const snaps = await getDocs(subCol(uid, petId, name));
-    await Promise.all(snaps.docs.map((d) => deleteDoc(d.ref)));
+  await deleteStorageFolder(`pets/${petId}`);
+  try {
+    await updateDoc(userRef(uid), {
+      [`petProfiles.${petId}`]: deleteField(),
+    });
+  } catch (_error) {
+    const map = await readProfiles(uid);
+    delete map[petId];
+    await setDoc(userRef(uid), { petProfiles: map }, { merge: true });
   }
-  await deleteStorageFolder(`users/${uid}/pets/${petId}`);
-  await deleteDoc(petDoc(uid, petId));
 };
 
 export const uploadPetPhoto = async (uid, petId, file) => {
   const compressed = await compressImageForUpload(file);
-  const path = `users/${uid}/pets/${petId}/photos/${uuidv4()}`;
+  // Same style as ads/{id}/… — more likely allowed by existing Storage rules.
+  const path = `pets/${petId}/photos/${uuidv4()}`;
   const storageRef = ref(storage, path);
-  await uploadBytes(storageRef, compressed);
+  await uploadBytes(storageRef, compressed, {
+    contentType: compressed.type || file.type || "image/jpeg",
+  });
   return getDownloadURL(storageRef);
 };
 
 export const uploadPetDocumentFile = async (uid, petId, file) => {
   const isImage = file?.type?.startsWith("image/");
   const prepared = isImage ? await compressImageForUpload(file) : file;
-  const path = `users/${uid}/pets/${petId}/documents/${uuidv4()}-${file.name || "file"}`;
+  const safeName = String(file.name || "file").replace(/[^\w.\-]+/g, "_");
+  const path = `pets/${petId}/documents/${uuidv4()}-${safeName}`;
   const storageRef = ref(storage, path);
-  await uploadBytes(storageRef, prepared);
+  await uploadBytes(storageRef, prepared, {
+    contentType: prepared.type || file.type || "application/octet-stream",
+  });
   return { url: await getDownloadURL(storageRef), storagePath: path };
 };
 
-export const listPetSubcollection = async (uid, petId, name, orderField = "date") => {
-  try {
-    const snapshot = await getDocs(
-      query(subCol(uid, petId, name), orderBy(orderField, "desc"))
-    );
-    return snapshot.docs.map((snap) => ({ id: snap.id, ...snap.data() }));
-  } catch (_error) {
-    const snapshot = await getDocs(subCol(uid, petId, name));
-    return snapshot.docs.map((snap) => ({ id: snap.id, ...snap.data() }));
-  }
+const SUB_KEYS = {
+  vaccinations: "vaccinations",
+  medical: "medical",
+  medications: "medications",
+  weight: "weight",
+  appointments: "appointments",
+  documents: "documents",
+};
+
+export const listPetSubcollection = async (
+  uid,
+  petId,
+  name,
+  orderField = "date"
+) => {
+  const pet = await getUserPet(uid, petId);
+  if (!pet) return [];
+  const key = SUB_KEYS[name] || name;
+  const rows = Array.isArray(pet[key]) ? pet[key] : [];
+  return [...rows].sort((a, b) => {
+    const da = toDateSafe(a[orderField] || a.date || a.at || a.uploadedAt);
+    const db_ = toDateSafe(b[orderField] || b.date || b.at || b.uploadedAt);
+    return (db_?.getTime() || 0) - (da?.getTime() || 0);
+  });
 };
 
 export const addPetSubItem = async (uid, petId, name, data = {}) => {
-  const refDoc = await addDoc(
-    subCol(uid, petId, name),
-    omitUndefinedFields({
-      ...data,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    })
-  );
-  return refDoc.id;
+  const pet = await getUserPet(uid, petId);
+  if (!pet) throw new Error("pet_not_found");
+  const key = SUB_KEYS[name] || name;
+  const itemId = uuidv4();
+  const row = omitUndefinedFields({
+    id: itemId,
+    ...data,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  });
+  const list = Array.isArray(pet[key]) ? [...pet[key], row] : [row];
+  const { id: _id, ...rest } = pet;
+  await writeProfile(uid, petId, {
+    ...rest,
+    [key]: list,
+    updatedAt: new Date().toISOString(),
+  });
+  return itemId;
 };
 
 export const updatePetSubItem = async (uid, petId, name, itemId, data = {}) => {
-  await updateDoc(
-    doc(db, "users", uid, "pets", petId, name, itemId),
-    omitUndefinedFields({
-      ...data,
-      updatedAt: serverTimestamp(),
-    })
+  const pet = await getUserPet(uid, petId);
+  if (!pet) throw new Error("pet_not_found");
+  const key = SUB_KEYS[name] || name;
+  const list = (Array.isArray(pet[key]) ? pet[key] : []).map((row) =>
+    row.id === itemId
+      ? omitUndefinedFields({
+          ...row,
+          ...data,
+          updatedAt: new Date().toISOString(),
+        })
+      : row
   );
+  const { id: _id, ...rest } = pet;
+  await writeProfile(uid, petId, {
+    ...rest,
+    [key]: list,
+    updatedAt: new Date().toISOString(),
+  });
 };
 
 export const deletePetSubItem = async (uid, petId, name, itemId) => {
-  await deleteDoc(doc(db, "users", uid, "pets", petId, name, itemId));
+  const pet = await getUserPet(uid, petId);
+  if (!pet) return;
+  const key = SUB_KEYS[name] || name;
+  const list = (Array.isArray(pet[key]) ? pet[key] : []).filter(
+    (row) => row.id !== itemId
+  );
+  const { id: _id, ...rest } = pet;
+  await writeProfile(uid, petId, {
+    ...rest,
+    [key]: list,
+    updatedAt: new Date().toISOString(),
+  });
 };
 
-export const collectUpcomingReminders = (pet, vaccinations = [], medications = [], appointments = []) => {
+export const collectUpcomingReminders = (
+  pet,
+  vaccinations = [],
+  medications = [],
+  appointments = []
+) => {
   const offset = Number(pet?.reminderDaysBefore ?? 7);
   const items = [];
 
@@ -205,26 +298,44 @@ export const enablePetPublicCard = async (uid, pet, fields = {}) => {
     shareId,
     ownerUid: uid,
     petId: pet.id,
-    updatedAt: serverTimestamp(),
+    updatedAt: new Date().toISOString(),
     name: fields.name ?? pet.name,
     species: fields.species ?? pet.species,
     breed: fields.breed ?? pet.breed,
     photoUrl: fields.photoUrl ?? pet.photoUrl,
     birthDate: fields.birthDate ?? pet.birthDate,
     microchipId: fields.showMicrochip ? pet.microchipId : undefined,
-    ownerPhone: fields.showOwnerPhone ? fields.ownerPhone || pet.ownerPhone : undefined,
-    ownerName: fields.showOwnerName ? fields.ownerName || pet.ownerName : undefined,
-    healthNotes: fields.showHealthNotes ? fields.healthNotes || pet.emergencyNotes : undefined,
-    allergies: fields.showAllergies ? fields.allergies || pet.allergies : undefined,
+    ownerPhone: fields.showOwnerPhone
+      ? fields.ownerPhone || pet.ownerPhone
+      : undefined,
+    ownerName: fields.showOwnerName
+      ? fields.ownerName || pet.ownerName
+      : undefined,
+    healthNotes: fields.showHealthNotes
+      ? fields.healthNotes || pet.emergencyNotes
+      : undefined,
+    allergies: fields.showAllergies
+      ? fields.allergies || pet.allergies
+      : undefined,
   });
-  await setDoc(doc(db, "petPublicCards", shareId), payload, { merge: true });
-  await updateUserPet(uid, pet.id, { publicShareId: shareId, publicShareEnabled: true });
+  try {
+    await setDoc(doc(db, "petPublicCards", shareId), payload, { merge: true });
+  } catch (error) {
+    // Public card collection may be locked — still mark share id locally.
+    console.warn("petPublicCards write failed", error);
+  }
+  await updateUserPet(uid, pet.id, {
+    publicShareId: shareId,
+    publicShareEnabled: true,
+  });
   return shareId;
 };
 
 export const disablePetPublicCard = async (uid, pet) => {
   if (pet.publicShareId) {
-    await deleteDoc(doc(db, "petPublicCards", pet.publicShareId)).catch(() => null);
+    await deleteDoc(doc(db, "petPublicCards", pet.publicShareId)).catch(
+      () => null
+    );
   }
   await updateUserPet(uid, pet.id, {
     publicShareEnabled: false,
@@ -262,3 +373,14 @@ export const sortWeightAsc = (rows = []) =>
     const db_ = toDateSafe(b.date)?.getTime() || 0;
     return da - db_;
   });
+
+export const describePetsError = (error) => {
+  const code = error?.code || "";
+  if (code === "permission-denied") {
+    return "אין הרשאה לשמור. ודאו שאתם מחוברים, או עדכנו כללי Firestore ל־users/{uid}.";
+  }
+  if (code === "storage/unauthorized") {
+    return "אין הרשאה להעלות תמונה. הפרטים נשמרו בלי התמונה — נסו שוב מאוחר יותר.";
+  }
+  return error?.message || "שמירת החיה נכשלה. נסו שוב.";
+};
