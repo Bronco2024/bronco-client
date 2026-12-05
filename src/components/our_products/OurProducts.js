@@ -218,6 +218,7 @@ const OurProducts = () => {
           <ListingCardMedia
             src={ad.photos?.[0] || ad.image}
             alt={getProductTitle(ad)}
+            fit="cover"
           />
         </button>
         <div className="store-card-body">

@@ -11,18 +11,21 @@ const ListingCardMedia = ({
   className = "",
   children,
   priority = false,
+  /** "contain" keeps full photo (pets); "cover" fills frame (store packs). */
+  fit = "contain",
 }) => {
   const imageSrc = src || "";
   const style = imageSrc
     ? { "--listing-media-src": `url("${String(imageSrc).replace(/"/g, "%22")}")` }
     : undefined;
+  const fitClass = fit === "cover" ? "listing-card-media--cover" : "";
 
   return (
     <div
-      className={`listing-card-media ${className}`.trim()}
+      className={`listing-card-media ${fitClass} ${className}`.trim()}
       style={style}
     >
-      {imageSrc ? (
+      {imageSrc && fit !== "cover" ? (
         <div className="listing-card-media-bg" aria-hidden="true" />
       ) : null}
       <img
