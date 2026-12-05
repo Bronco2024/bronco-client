@@ -125,36 +125,39 @@ const StoreSpotlight = () => {
 
       {products.length > 0 && (
         <div className="store-spotlight-rail">
-          <div className="store-spotlight-rail-head">
-            <h3>נבחרים מהחנות</h3>
-            <button
-              type="button"
-              onClick={() => navigate(STORE_CATEGORY.path)}
-            >
-              לכל המוצרים
-              <FontAwesomeIcon icon={faArrowLeft} />
-            </button>
-          </div>
-          <div className="store-spotlight-rail-track">
-            {products.map((ad) => (
+          <div className="store-spotlight-rail-inner">
+            <div className="store-spotlight-rail-head">
+              <h3>נבחרים מהחנות</h3>
               <button
-                key={ad.id}
                 type="button"
-                className="store-spotlight-product"
-                onClick={() =>
-                  navigate(getListingPath(ad), { state: { ad } })
-                }
+                onClick={() => navigate(STORE_CATEGORY.path)}
               >
-                <ListingCardMedia
-                  src={ad.photos?.[0] || ad.image}
-                  alt={getTitle(ad)}
-                />
-                <span className="store-spotlight-product-copy">
-                  <strong>{getTitle(ad)}</strong>
-                  <em>{formatPrice(ad.price)}</em>
-                </span>
+                לכל המוצרים
+                <FontAwesomeIcon icon={faArrowLeft} />
               </button>
-            ))}
+            </div>
+            <div className="store-spotlight-rail-track">
+              {products.map((ad) => (
+                <button
+                  key={ad.id}
+                  type="button"
+                  className="store-spotlight-product"
+                  onClick={() =>
+                    navigate(getListingPath(ad), { state: { ad } })
+                  }
+                >
+                  <ListingCardMedia
+                    src={ad.photos?.[0] || ad.image}
+                    alt={getTitle(ad)}
+                    fit="cover"
+                  />
+                  <span className="store-spotlight-product-copy">
+                    <strong>{getTitle(ad)}</strong>
+                    <em>{formatPrice(ad.price)}</em>
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}

@@ -32,6 +32,15 @@
   object-position: center;
 }
 
+/* Store packs: fill the frame evenly — no letterbox bars. */
+.listing-card-media--cover {
+  background: #e8eef3;
+}
+
+.listing-card-media--cover .listing-card-media-fg {
+  object-fit: cover;
+}
+
 .listing-card-media > .favorite,
 .listing-card-media > .listing-type,
 .listing-card-media > .listing-adoption-badge,
