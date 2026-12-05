@@ -21,7 +21,7 @@ export const PET_SEX_OPTIONS = [
 
 export const PET_DETAIL_TABS = [
   { id: "overview", label: "סקירה" },
-  { id: "vaccinations", label: "תطعנים" },
+  { id: "vaccinations", label: "חיסונים" },
   { id: "medical", label: "רפואי" },
   { id: "medications", label: "תרופות" },
   { id: "weight", label: "משקל" },

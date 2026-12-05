@@ -313,7 +313,7 @@ const LostFoundForm = () => {
             />
           </div>
           <label className="lf-span-2">
-            תיאור ומلاحظات
+            תיאור והערות
             <textarea
               name="description"
               value={form.description}
