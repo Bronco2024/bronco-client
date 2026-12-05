@@ -19,18 +19,28 @@
 
 إذا Forms فاضي بعد الـ deploy: Site configuration → Build & deploy → Forms → فعّل detection وعمل **Clear cache and deploy**.
 
-### ب) SMTP ثابت (موصى فيه للإطلاق)
-Site configuration → Environment variables → Production:
+### ب) SMTP ثابت — إيميل الدومين (موصى فيه)
+الأفضل طويل الأمد: Google Workspace على `orders@petzo.co.il` (أو أي عنوان على الدومين).
+
+1. أنشئ المستخدم في Workspace (مثل `orders@petzo.co.il`)
+2. فعّل 2-Step Verification → أنشئ **App Password**
+3. تأكد SPF/DKIM مفعّلين للدومين في Google Admin
+4. Netlify → Environment variables → Production:
 
 | الاسم | قيمة |
 |--------|------|
 | `FIREBASE_SERVICE_ACCOUNT` | JSON كامل من Firebase → Service accounts |
-| `SMTP_USER` | `petzo.team@gmail.com` |
-| `SMTP_PASS` | Gmail **App Password** |
+| `SMTP_HOST` | `smtp.gmail.com` |
+| `SMTP_PORT` | `587` |
+| `SMTP_USER` | `orders@petzo.co.il` (نفس صندوق Workspace) |
+| `SMTP_PASS` | App Password لهذا الصندوق |
 | `SMTP_FROM_NAME` | `Petzo` |
-| `SMTP_FROM_EMAIL` | `petzo.team@gmail.com` |
+| `SMTP_FROM_EMAIL` | `orders@petzo.co.il` |
+| `SMTP_REPLY_TO` | اختياري — مثلاً `petzo.team@gmail.com` إذا حاب الردود هناك |
 
 بعد الحفظ → **Trigger deploy**.
+
+بديل مؤقت (أضعف وصولاً للصندوق): `petzo.team@gmail.com` + App Password عادي.
 
 ## فحص سريع
 1. اعمل طلب COD من الموقع  
