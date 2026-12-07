@@ -11,7 +11,21 @@ export const STORE_GENERAL_SECTION = {
   slug: "general",
   name: "מוצרים כלליים",
   image: "/accessories-hero.jpg",
-  subtitle: "מתאים לכל סוגי החיות",
+  subtitle: "מזון ואביזרים לכל סוגי החיות",
+};
+
+/** Retail shelf lines — not marketplace/adoption copy from PET_CATEGORIES. */
+export const STORE_ANIMAL_SUBTITLES = {
+  כלבים: "מזון, צעצועים ואביזרים לכלבים",
+  חתולים: "מזון ואביזרים לחתולים",
+  סוסים: "ציוד ואביזרים לסוסים",
+  ציפורים: "מזון וציוד לציפורים",
+  דגים: "מזון ואביזרי אקווריום",
+  ארנבים: "מזון ואביזרים לארנבים",
+  זוחלים: "מזון וציוד לזוחלים",
+  תרנגולות: "מזון וציוד לתרנגולות",
+  "חיות משק": "מזון וציוד לחיות משק",
+  "חיות קטנות": "מזון ואביזרים לחיות קטנות",
 };
 
 /** Soft mapping when older products have accessory but no store_animals yet. */
@@ -49,7 +63,9 @@ export const getStoreAnimalSectionsMeta = () =>
     slug: category.slug,
     name: category.name,
     image: category.image,
-    subtitle: category.subtitle,
+    subtitle:
+      STORE_ANIMAL_SUBTITLES[category.name] ||
+      `מוצרים ואביזרים ל${category.name}`,
   }));
 
 const uniqueAnimals = (names = []) => {

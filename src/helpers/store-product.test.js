@@ -59,4 +59,13 @@ describe("store-product helpers", () => {
     expect(sections[1].products[0].id).toBe("2");
     expect(sections[2].products[0].id).toBe("3");
   });
+
+  test("uses retail shelf copy, not marketplace adoption lines", () => {
+    const sections = groupStoreProductsByAnimal([
+      { id: "1", store_animals: ["כלבים"], title: "אוכל" },
+    ]);
+    expect(sections[0].subtitle).toMatch(/מזון|אביזרים|צעצועים/);
+    expect(sections[0].subtitle).not.toMatch(/מצאו את הכלב/);
+    expect(sections[0].subtitle).not.toMatch(/אימוץ/);
+  });
 });
