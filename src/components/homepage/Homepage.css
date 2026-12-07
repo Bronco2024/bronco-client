@@ -1162,17 +1162,20 @@
   text-align: right;
 }
 
-.service-card-badge {
+/* Beat `.service-card span { color: orange }` so "חדש" stays white on orange. */
+.service-card .service-card-badge {
   position: absolute;
   top: 12px;
   left: 12px;
   z-index: 2;
+  margin-top: 0;
   padding: 3px 9px;
   border-radius: 999px;
   background: var(--color-orange);
   color: #fff;
   font-size: 11px;
   font-weight: 800;
+  line-height: 1.2;
 }
 
 .service-card--photo .service-card-badge {
