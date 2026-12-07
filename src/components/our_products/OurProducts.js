@@ -338,7 +338,7 @@ const OurProducts = () => {
         <div className="store-catalog-head">
           <div>
             <p className="store-catalog-kicker">החנות לפי חיה</p>
-            <h2>בחרו את העולם שלהם</h2>
+            <h2>מוצרים לפי סוג החיה</h2>
           </div>
           {cartQuantity > 0 && (
             <Link to="/cart" className="store-catalog-cart">
